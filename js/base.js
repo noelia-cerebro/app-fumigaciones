@@ -50,10 +50,13 @@
 
   M.cliente = id => M.db.clientes.find(c => c.id === id);
   M.dirTexto = d => d ? `${d.calle || ''} ${d.altura || ''}${d.torre ? ' - Torre ' + d.torre : ''}${d.piso ? ', Piso ' + d.piso : ''}${d.depto ? ', Depto. ' + d.depto : ''}`.trim() || (d.barrio || d.zona || 'Sin dirección') : 'Sin dirección';
+  // Lo que se busca en el mapa: SOLO calle, altura, localidad y provincia. Torre, piso, depto y referencias no entran.
+  M.dirBusqueda = d => [`${d.calle || ''} ${d.altura || ''}`.trim(), d.localidad, d.provincia, 'Argentina'].filter(Boolean).join(', ');
+  M.dirUnidad = d => [d.torre, d.piso && 'Piso ' + d.piso, d.depto && 'Depto. ' + d.depto].filter(Boolean).join(', ');
   M.dirCompleta = d => [M.dirTexto(d), d.barrio, d.localidad, d.provincia, 'Argentina'].filter(Boolean).join(', ');
   M.dirDe = t => { const c = M.cliente(t.clienteId); return c ? (c.dirs.find(d => d.id === t.dirId) || c.dirs[0]) : null; };
   M.tieneCoords = d => d && d.lat != null && d.lng != null;
-  M.mapsUrl = d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(M.tieneCoords(d) && ['verificada', 'manual'].includes(d.verif) ? `${d.lat},${d.lng}` : M.dirCompleta(d));
+  M.mapsUrl = d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(M.tieneCoords(d) && ['verificada', 'manual'].includes(d.verif) ? `${d.lat},${d.lng}` : M.dirBusqueda(d));
   M.turnosDe = f => M.db.turnos.filter(t => t.fecha === f).sort((a, b) => a.ini - b.ini);
   M.activosDe = f => M.db.turnos.filter(t => t.fecha === f && C.ocupa(t));
   M.saldo = t => (t.valor || 0) - C.cobrado(t.id, M.db.cobros);
@@ -99,7 +102,7 @@
   }
   // Devuelve {lat,lng,verif} o null (no se encontró). Lanza error solo si NINGÚN servicio respondió.
   M.localizar = async d => {
-    const calle = d.textoOrig ? d.textoOrig.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() : `${d.calle || ''} ${d.altura || ''}`.trim();
+    const calle = `${d.calle || ''} ${d.altura || ''}`.trim(); // sin torre, piso, depto ni referencias
     let r = null, fallo = 0;
     try { r = await nominatim(calle, d); } catch (e) { fallo++; }
     if (lejos(r)) r = null;

@@ -44,7 +44,7 @@
       <div class="mut">${esc(c.tipo || '')}${c.empresa ? ' · ' + esc(c.empresa) : ''}${c.contacto ? ' · contacto: ' + esc(c.contacto) : ''}</div>
       <div>Tel. ${esc(c.tel)}${c.tel2 ? ' · alt. ' + esc(c.tel2) : ''}${c.email ? ' · ' + esc(c.email) : ''}</div>
       ${c.obs ? `<div class="aviso">Permanente: ${esc(c.obs)}</div>` : ''}
-      <div class="sec">Direcciones</div>${c.dirs.map(d => `<div class="tarjeta">${esc(M.dirCompleta(d))}${d.ref ? '<div class="mut">Ref: ' + esc(d.ref) + '</div>' : ''}<div class="mut">${M.tieneCoords(d) ? 'Ubicación ' + (d.verif || '') : 'Sin localizar'}</div></div>`).join('') || '<div class="mut">Sin direcciones.</div>'}
+      <div class="sec">Direcciones</div>${c.dirs.map(d => `<div class="tarjeta"><div class="mut">Dirección (lo que se busca en el mapa)</div><b>${esc([`${d.calle || ''} ${d.altura || ''}`.trim(), d.localidad].filter(Boolean).join(', ') || 'Sin dirección')}</b>${M.dirUnidad(d) ? '<div class="mut" style="margin-top:6px">Unidad</div><div>' + esc(M.dirUnidad(d)) + '</div>' : ''}${d.ref ? '<div class="mut" style="margin-top:6px">Referencias</div><div>' + esc(d.ref) + '</div>' : ''}<div class="mut" style="margin-top:6px">${M.tieneCoords(d) ? 'Ubicación ' + (d.verif || '') : 'Sin ubicar en el mapa'}</div><div class="acciones"><a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d))}">Ver en Google Maps</a><button class="btn s" data-act="editarDir" data-c="${c.id}" data-d="${d.id}">Editar y buscar dirección</button></div></div>`).join('') || '<div class="mut">Sin direcciones.</div>'}
       <div class="acciones"><button class="btn s p" data-act="nuevoServicio" data-id="${c.id}">Agendar servicio</button><button class="btn s" data-act="editarCliente" data-id="${c.id}">Editar datos</button><a class="btn s" target="_blank" rel="noopener" href="${esc(M.waUrl(c.tel, ''))}">WhatsApp</a><a class="btn s" href="tel:${esc(c.tel)}">Llamar</a></div>
       <div class="sec">Historial (${ts.length})${fin ? ' · cobrado en servicios realizados: ' + M.money(total) : ''}</div>
       ${ts.map(t => `<div class="tarjeta"><div class="cabecera-dia"><b>${M.fechaCorta(t.fecha)} ${C.aHora(t.ini)}</b>${M.badge(t.estado)}</div>
@@ -55,8 +55,44 @@
       <div class="fila" style="margin-top:10px"><button class="btn fijo" data-act="cerrar">Cerrar</button></div>`);
   };
 
+  // ---- editar dirección: la dirección va separada de la unidad ----
+  M.acts.editarDir = b => {
+    const c = M.cliente(b.c), d = c.dirs.find(x => x.id === b.d), v = k => esc(d[k] || '');
+    M.abrir(`<h3>Dirección de ${esc(c.nombre)}</h3><form data-form="dir"><input type="hidden" name="c" value="${c.id}"><input type="hidden" name="d" value="${d.id}">
+      <div class="sec" style="margin-top:0">Dirección (esto es lo único que se busca en el mapa)</div>
+      <div class="fila"><label>Calle<input name="calle" id="d-calle" value="${v('calle')}"></label><label>Altura<input name="altura" id="d-altura" inputmode="numeric" value="${v('altura')}"></label></div>
+      <div class="fila"><label>Localidad<input name="localidad" id="d-localidad" value="${v('localidad')}"></label><label>Provincia<input name="provincia" id="d-provincia" value="${v('provincia')}"></label></div>
+      <div class="acciones" style="margin-top:8px"><button type="button" class="btn p" data-act="buscarDir">Buscar dirección en el mapa</button><span id="d-est" class="mut">${M.tieneCoords(d) ? 'Ubicación ' + esc(d.verif || '') + ' guardada.' : 'Sin ubicar.'}</span></div>
+      <div class="sec">Unidad (no se busca en el mapa)</div>
+      <div class="fila"><label>Monoblock / Torre<input name="torre" value="${v('torre')}"></label><label>Piso<input name="piso" value="${v('piso')}"></label><label>Depto.<input name="depto" value="${v('depto')}"></label></div>
+      <label>Referencias (portón, pasillo, entre calles…)<input name="ref" value="${v('ref')}"></label>
+      <div class="fila"><label>Barrio<input name="barrio" value="${v('barrio')}"></label><label>Zona<input name="zona" value="${v('zona')}"></label></div>
+      ${d.textoOrig ? `<div class="mut" style="margin-top:8px">Como figuraba en la planilla: ${esc(d.textoOrig)}</div>` : ''}
+      <div class="fila" style="margin-top:12px"><button type="button" class="btn fijo" data-act="cerrar">Cancelar</button><button class="btn p fijo">Guardar dirección</button></div></form>`);
+    M._dirEdit = { c: c.id, d: d.id, coords: null };
+  };
+  M.acts.buscarDir = async () => {
+    const g = id => (M.$('#' + id).value || '').trim(), est = M.$('#d-est');
+    if (!g('d-calle')) { est.textContent = 'Escribí la calle.'; return; }
+    est.textContent = 'Buscando…';
+    try {
+      const r = await M.localizar({ calle: g('d-calle'), altura: g('d-altura'), localidad: g('d-localidad'), provincia: g('d-provincia') });
+      if (!r) { M._dirEdit.coords = null; est.innerHTML = '<span style="color:var(--cancelado)">No se encontró. Revisá la calle y la altura (sin piso ni depto).</span>'; return; }
+      M._dirEdit.coords = r; est.innerHTML = r.verif === 'verificada' ? '<span style="color:var(--verde)">Encontrada: ubicación verificada.</span>' : '<span style="color:var(--pendiente)">Encontrada, pero aproximada (no se halló esa altura exacta).</span>';
+    } catch (e) { est.innerHTML = '<span style="color:var(--cancelado)">El buscador no responde ahora. Probá de nuevo en un rato.</span>'; }
+  };
+  M.forms.dir = fd => {
+    const c = M.cliente(fd.get('c')), d = c.dirs.find(x => x.id === fd.get('d')), antes = M.dirBusqueda(d);
+    ['calle', 'altura', 'localidad', 'provincia', 'torre', 'piso', 'depto', 'ref', 'barrio', 'zona'].forEach(k => { d[k] = String(fd.get(k) || '').trim(); });
+    d.partida = true; delete d.errLoc;
+    const nueva = M._dirEdit && M._dirEdit.coords;
+    if (nueva) { d.lat = nueva.lat; d.lng = nueva.lng; d.verif = nueva.verif; delete d.noEncontrada; }
+    else if (M.dirBusqueda(d) !== antes) { d.lat = null; d.lng = null; d.verif = ''; delete d.noEncontrada; } // cambió la dirección: hay que volver a ubicarla
+    M.log('Dirección editada', c.nombre); M.guardar(); M._dirEdit = null; M.acts.ficha({ id: c.id }); M.toast('Dirección guardada.');
+  };
+
   // ================= MAPA Y RECORRIDOS =================
-  const parada = d => M.tieneCoords(d) && ['verificada', 'manual'].includes(d.verif) ? `${d.lat},${d.lng}` : M.dirCompleta(d);
+  const parada = d => M.tieneCoords(d) && ['verificada', 'manual'].includes(d.verif) ? `${d.lat},${d.lng}` : M.dirBusqueda(d);
   M.vistas.mapa = () => {
     const f = M.est.mapaFecha, l = M.filtrar(M.turnosDe(f)).filter(t => C.ocupa(t)), cfg = M.db.config;
     const stops = l.map(t => M.dirDe(t)).filter(Boolean);

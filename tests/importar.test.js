@@ -17,13 +17,21 @@ ok('Teléfonos: marcas invisibles, +54 9, contacto entre paréntesis, texto sin 
   assert.equal(I.telClave('+54 9 3416 94-7881'), I.telClave('3416947881'));
 });
 ok('Precios: $50,000.00 / $60,000 / vacío', () => { assert.equal(I.parsePrecio(' $50,000.00'), 50000); assert.equal(I.parsePrecio('$60,000'), 60000); assert.equal(I.parsePrecio(''), 0); });
-ok('Direcciones: calle y altura, calles con número, resto', () => {
-  assert.deepEqual([I.parseDireccion('Frías 823').calle, I.parseDireccion('Frías 823').altura], ['Frías', '823']);
-  const a = I.parseDireccion('Palliere 2329 28/9 1a'); assert.equal(a.calle, 'Palliere'); assert.equal(a.altura, '2329'); assert.equal(a.resto, '28/9 1a');
-  const b = I.parseDireccion('Calle 1825 N°6423'); assert.equal(b.calle, 'Calle 1825'); assert.equal(b.altura, '6423');
-  const c = I.parseDireccion('Calle 1849 - 6793'); assert.equal(c.calle, 'Calle 1849'); assert.equal(c.altura, '6793');
-  const d = I.parseDireccion('Av. San Martin 2666'); assert.equal(d.calle, 'Av. San Martin'); assert.equal(d.altura, '2666');
-  assert.equal(I.parseDireccion('Perú 2185 (reja negra)').ref, 'reja negra');
+ok('Direcciones: la dirección va separada de monoblock, piso, depto y referencias', () => {
+  const P = I.parseDireccion;
+  let d = P('Frías 823'); assert.deepEqual([d.calle, d.altura, d.depto, d.ref], ['Frías', '823', '', '']);
+  d = P('Palliere 2329 28/9 1a'); assert.deepEqual([d.calle, d.altura, d.depto], ['Palliere', '2329', '28/9 1a']);
+  d = P('Origone 5925 /8 pb'); assert.deepEqual([d.calle, d.altura, d.piso, d.depto], ['Origone', '5925', 'PB', '8']);
+  d = P('Alice 5072 monoblock 10 piso 1b'); assert.deepEqual([d.calle, d.altura, d.torre, d.piso], ['Alice', '5072', 'Monoblock 10', '1b']);
+  d = P('Laguna del desierto 3846 pb depto 6'); assert.deepEqual([d.calle, d.altura, d.piso, d.depto], ['Laguna del desierto', '3846', 'PB', '6']);
+  d = P('Sánchez de Thompson 4 NUCLEO 3 PB 4 ( esquina Mitre'); assert.deepEqual([d.calle, d.altura, d.torre, d.piso, d.depto], ['Sánchez de Thompson', '4', 'Núcleo 3', 'PB', '4']);
+  d = P('Perú 2185 (reja negra)'); assert.deepEqual([d.calle, d.altura, d.ref], ['Perú', '2185', 'reja negra']);
+  d = P('Biedma 2524 portón blanco'); assert.deepEqual([d.calle, d.altura, d.ref], ['Biedma', '2524', 'portón blanco']);
+  d = P('Alsina 4293 esq. ameghino'); assert.equal(d.altura, '4293'); assert.equal(d.ref, 'esq. ameghino');
+  d = P('Calle 1825 N°6423'); assert.deepEqual([d.calle, d.altura], ['Calle 1825', '6423']);
+  d = P('Calle 1849 - 6793'); assert.deepEqual([d.calle, d.altura], ['Calle 1849', '6793']);
+  d = P('Av. San Martin 2666'); assert.deepEqual([d.calle, d.altura], ['Av. San Martin', '2666']);
+  d = P('Brasil 2052 Pasillo DT2'); assert.deepEqual([d.calle, d.altura], ['Brasil', '2052']); assert.ok(/Pasillo/.test(d.ref));
 });
 ok('Zonas y localidades', () => {
   assert.equal(I.zonaCanonica('Rosario Zona Sur'), 'Sur'); assert.equal(I.zonaCanonica(' sur'), 'Sur'); assert.equal(I.zonaCanonica('V.G.G'), 'VGG'); assert.equal(I.zonaCanonica('Vgg '), 'VGG'); assert.equal(I.zonaCanonica('ROSARIO OESTE'), 'Oeste');

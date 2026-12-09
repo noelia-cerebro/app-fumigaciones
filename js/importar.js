@@ -41,13 +41,24 @@
 
   function parsePrecio(v) { if (typeof v === 'number') return v; const s = limpiar(v).replace(/[^\d.,]/g, '').replace(/,/g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; }
 
-  // "Palliere 2329 28/9 1a" → calle, altura, resto. "Calle 1825 N°6423" → calle 'Calle 1825', altura 6423.
+  // Separa la DIRECCIÓN (calle y altura: lo único que se busca en el mapa) de la UNIDAD (monoblock/torre, piso, depto) y las referencias.
+  // "Alice 5072 monoblock 10 piso 1b" → calle Alice, altura 5072, torre "Monoblock 10", piso 1b.
   function parseDireccion(v) {
-    const orig = limpiar(v); let s = orig.replace(/\(([^)]*)\)/g, ' $1 ').replace(/\s+/g, ' ').trim(), ref = '';
-    const par = orig.match(/\(([^)]*)\)/); if (par) ref = par[1].trim();
+    const orig = limpiar(v); let ref = [], s = orig;
+    s = s.replace(/\(([^)]*)\)?/g, (m, t) => { if (t.trim()) ref.push(t.trim()); return ' '; }).replace(/\s+/g, ' ').trim();
     let m = s.match(/^(calle\s+\d+)\s*(?:n[°º.]?|-|–)\s*(\d+)(.*)$/i) || s.match(/^(.*?)\s+n[°º]\s*(\d+)(.*)$/i) || s.match(/^(.*?[^\d\s])\s+(\d{1,5})\b(.*)$/);
-    if (!m) return { calle: s, altura: '', resto: '', ref, orig };
-    return { calle: m[1].trim(), altura: m[2], resto: m[3].replace(/^[\s,\-\/]+/, '').trim(), ref, orig };
+    if (!m) return { calle: s, altura: '', torre: '', piso: '', depto: '', ref: ref.join(' · '), resto: '', orig };
+    const calle = m[1].trim(), altura = m[2]; let r = ' ' + m[3] + ' ', torre = '', piso = '', depto = '';
+    const tom = (re, f) => { const x = r.match(re); if (x) { f(x); r = r.replace(x[0], ' '); } };
+    tom(/\b(monoblock|monobloc|torre|n[uú]cleo|edificio|block|bloque)\s*([\w]+)/i, x => { torre = (x[1][0].toUpperCase() + x[1].slice(1).toLowerCase()).replace(/^Nucleo$/, 'Núcleo') + ' ' + x[2]; });
+    tom(/\bpiso\s*([\w]+)/i, x => { piso = x[1]; });
+    if (!piso) tom(/\b(pb|planta baja)\b/i, () => { piso = 'PB'; });
+    tom(/\b(?:depto|dpto|dto|departamento|dep)\.?\s*([\w]+)/i, x => { depto = x[1]; });
+    let resto = r.replace(/[\/,\-–]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const resto2 = r.replace(/^[\s\/,\-–.]+|[\s\/,\-–.]+$/g, '').trim();
+    if (resto && !depto && /^[\w\/ ]{1,10}$/.test(resto2) && /\d/.test(resto2)) { depto = resto2.replace(/^\//, '').trim(); resto = ''; }
+    if (resto) ref.push(resto);
+    return { calle, altura, torre, piso, depto, ref: ref.join(' · '), resto: '', orig };
   }
 
   const zonaCanonica = z => {
@@ -127,7 +138,7 @@
       } else if (!c.tel2 && T2.tel) c.tel2 = T2.tel;
       const P = parseDireccion(r.dir), zona = zonaCanonica(r.zona), loc = localidadDe(r.zona, cfg);
       let d = c.dirs.find(x => norm(x.textoOrig) === norm(P.orig) && P.orig);
-      if (!d && P.orig) { d = { id: uid(), calle: P.calle, altura: P.altura, torre: '', piso: '', depto: P.resto, barrio: '', zona, localidad: loc, provincia: cfg.provincia || 'Santa Fe', ref: P.ref, textoOrig: P.orig, lat: null, lng: null, verif: '', _nueva: true }; c.dirs.push(d); }
+      if (!d && P.orig) { d = { id: uid(), calle: P.calle, altura: P.altura, torre: P.torre, piso: P.piso, depto: P.depto, barrio: '', zona, localidad: loc, provincia: cfg.provincia || 'Santa Fe', ref: P.ref, textoOrig: P.orig, partida: true, lat: null, lng: null, verif: '', _nueva: true }; c.dirs.push(d); }
       if (!d) { d = c.dirs[0]; }
       let ini = r.ini, sinHora = false;
       if (ini == null) { ini = iniJornada; sinHora = true; if (r.estado !== 'cancelado') av.horaSinDefinir++; }

@@ -160,5 +160,15 @@
       M.acts.aplicarImport(); M.est.fecha = C.fechaInicial(); M.est.mapaFecha = M.est.fecha;
     } catch (e) { /* no hay planilla incluida: normal */ }
   }
-  M.render(); cargarIncluida();
+  // Direcciones importadas antes de esta mejora: separo la unidad (piso, depto, monoblock) y reintento las que no se habían encontrado.
+  function migrarDirs() {
+    let n = 0;
+    M.db.clientes.forEach(c => c.dirs.forEach(d => {
+      if (!d.textoOrig || d.partida) return;
+      const P = I.parseDireccion(d.textoOrig); d.calle = P.calle; d.altura = P.altura; d.torre = P.torre; d.piso = P.piso; d.depto = P.depto; d.ref = P.ref; d.partida = true;
+      if (d.noEncontrada) delete d.noEncontrada; n++;
+    }));
+    if (n) M.guardar();
+  }
+  migrarDirs(); M.render(); cargarIncluida();
 })();
