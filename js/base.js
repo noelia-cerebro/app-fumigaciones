@@ -58,6 +58,7 @@
   M.activosDe = f => M.db.turnos.filter(t => t.fecha === f && C.ocupa(t));
   M.saldo = t => (t.valor || 0) - C.cobrado(t.id, M.db.cobros);
   M.durDefault = () => M.db.config.dur;
+  M.telKey = s => { const d = String(s || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; };
 
   M.mensaje = (clave, t) => {
     const c = M.cliente(t.clienteId), d = M.dirDe(t);
@@ -84,7 +85,8 @@
   }
   // Localiza una dirección. verif = 'verificada' solo si el proveedor encontró la altura exacta.
   M.localizar = async d => {
-    const q = encodeURIComponent([`${d.calle || ''} ${d.altura || ''}`.trim(), d.localidad, d.provincia, 'Argentina'].filter(Boolean).join(', '));
+    const calle = d.textoOrig ? d.textoOrig.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() : `${d.calle || ''} ${d.altura || ''}`.trim();
+    const q = encodeURIComponent([calle, d.localidad, d.provincia, 'Argentina'].filter(Boolean).join(', '));
     const j = await pedir(`https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&countrycodes=ar&q=${q}`);
     if (!j.length) return null;
     return { lat: +j[0].lat, lng: +j[0].lon, verif: j[0].address && j[0].address.house_number ? 'verificada' : 'aproximada', nombre: j[0].display_name };

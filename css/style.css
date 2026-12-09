@@ -110,3 +110,8 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--g2)}
 .scroll-x{overflow-x:auto}
 a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 a.btn.p{color:#000}
+
+.mapa{height:320px;border:1px solid var(--g2);border-radius:12px;margin:10px 0;overflow:hidden;background:#111}
+.pin{width:26px;height:26px;border-radius:50%;color:#000;font-weight:700;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 0 6px #000;font-size:.8rem}
+.pin.nuevo{background:#fff!important;border-color:var(--verde);box-shadow:0 0 10px var(--verde)}
+.leaflet-container{font-family:var(--texto)}

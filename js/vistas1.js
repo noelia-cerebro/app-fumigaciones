@@ -12,7 +12,7 @@
 
   M.render = () => {
     const v = M.vista(), cfg = M.db.config;
-    const logo = `<img class="logo-img" src="assets/logo.png" alt="Logo MOBAL" onerror="this.outerHTML='<span class=&quot;logo-txt&quot;><b>MOBAL</b> FUMIGACIONES</span>'">`;
+    const logo = `<img class="logo-img" src="assets/logo.jpg" alt="Logo MOBAL" onerror="this.outerHTML='<span class=&quot;logo-txt&quot;><b>MOBAL</b> FUMIGACIONES</span>'">`;
     M.$('#marca').innerHTML = logo;
     M.$('#quien').textContent = M.esAdmin() ? 'Administrador' : 'Empleado: ' + M.quien();
     const items = NAV.filter(n => M.acceso(n[0]));
@@ -37,7 +37,7 @@
     const fin = t.finalizado ? `<dt>Finalizado</dt><dd>${new Date(t.finalizado).toLocaleString('es-AR', { timeZone: C.TZ })}</dd>` : '';
     const saldo = M.puede('finanzas') ? `<dt>Cobro</dt><dd>${M.money(C.cobrado(t.id, M.db.cobros))} cobrado · saldo ${M.money(M.saldo(t))}</dd>` : '';
     return `<article class="turno t-${t.estado}">
-      <div class="cabecera-dia"><span class="hora">${C.aHora(t.ini)} HS</span>${M.badge(t.estado)}${demo}</div>
+      <div class="cabecera-dia"><span class="hora">${C.aHora(t.ini)} HS</span>${t.horaSinDefinir ? '<span class="tag demo">hora a definir</span>' : ''}${M.badge(t.estado)}${demo}</div>
       <dl><dt>Cliente</dt><dd>${esc(c.nombre)}</dd>
       <dt>Tipo</dt><dd>${esc(c.tipo || 'Particular')} - ${esc(t.inmueble || '')}</dd>
       <dt>Teléfono</dt><dd>${esc(c.tel)}</dd>

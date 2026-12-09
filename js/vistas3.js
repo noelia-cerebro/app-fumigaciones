@@ -27,8 +27,8 @@
     <div class="fila"><label>Tipo<select name="tipo">${['Particular', 'Empresa', 'Institución'].map(x => `<option ${x === c.tipo ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Empresa o institución<input name="empresa" value="${esc(c.empresa)}"></label><label>Contacto<input name="contacto" value="${esc(c.contacto)}"></label></div>
     <label>Observaciones permanentes (mascotas, accesos, horarios preferidos…)<textarea name="obs">${esc(c.obs)}</textarea></label>`;
   M.forms.cliente = fd => {
-    const tel = String(fd.get('tel')).replace(/\D/g, ''), id = fd.get('id');
-    const dup = M.db.clientes.find(c => c.id !== id && c.tel.replace(/\D/g, '') === tel);
+    const tel = M.telKey(fd.get('tel')), id = fd.get('id');
+    const dup = M.db.clientes.find(c => c.id !== id && M.telKey(c.tel) === tel);
     if (dup) return M.toast('Ese teléfono ya pertenece a ' + dup.nombre + '.', true);
     const datos = { nombre: fd.get('nombre'), tel: fd.get('tel'), tel2: fd.get('tel2'), email: fd.get('email'), tipo: fd.get('tipo'), empresa: fd.get('empresa'), contacto: fd.get('contacto'), obs: fd.get('obs') };
     if (id) { Object.assign(M.cliente(id), datos); M.log('Cliente editado', datos.nombre); }
@@ -70,7 +70,7 @@
       <div class="acciones" style="margin:10px 0">${link ? `<a class="btn p" target="_blank" rel="noopener" href="${esc(link)}">Ver recorrido del día</a>` : ''}<button class="btn" data-act="reorg">REORGANIZAR MI DÍA</button></div>
       ${stops.length > 10 ? '<div class="aviso">Google Maps admite hasta 9 paradas intermedias por enlace; el recorrido puede quedar cortado.</div>' : ''}
       <div id="reorg"></div>
-      <div class="aviso">El mapa con pines dentro de la app todavía no está en este borrador. Se agrega al conectar Google Maps.</div>
+      <div id="mapa-dia" class="mapa"></div><div class="mut">Los números siguen el orden actual de la agenda; el círculo punteado marca la zona según tus clientes ya localizados. No es una ruta optimizada.</div>
       <div class="sec">Orden actual (${l.length})</div>
       ${l.map((t, i) => { const c = M.cliente(t.clienteId), d = M.dirDe(t); return `<div class="tarjeta"><div class="cabecera-dia"><b>${i + 1}. ${C.aHora(t.ini)} · ${esc(c ? c.nombre : '')}</b>${M.badge(t.estado)}</div><div class="mut">${esc(M.dirCompleta(d || {}))} · ${M.tieneCoords(d) ? 'ubicación ' + d.verif : 'SIN LOCALIZAR'}</div><div class="acciones"><a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d || {}))}">Cómo llegar</a></div></div>`; }).join('') || '<div class="tarjeta mut">No hay servicios en esta fecha.</div>'}`;
   };

@@ -3,7 +3,7 @@
   const M = window.M, C = M.C, esc = M.esc;
   M.forms = {};
   M.ag = { coords: null, sel: null, clienteId: null, recs: null, pre: null };
-  const digits = s => String(s || '').replace(/\D/g, '');
+  const digits = s => M.telKey(s);
   const val = id => { const e = M.$('#' + id); return e ? e.value.trim() : ''; };
   const opt = (arr, sel) => arr.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
 
@@ -27,6 +27,7 @@
     <label>Provincia<input id="f-provincia" value="${v(d.provincia, cfg.provincia)}"></label></div>
     <label>Referencias (portón, timbre, entre calles…)<input id="f-ref" value="${v(d.ref)}"></label>
     <div class="acciones" style="margin-top:8px"><button class="btn" data-act="localizar">Localizar dirección</button><span id="loc-est" class="mut"></span></div>
+    <div id="zona-sug" class="mut" style="margin-top:6px"></div><div id="mapa-ag" class="mapa" hidden></div>
     <details style="margin-top:6px"><summary class="mut">Cargar coordenadas a mano</summary><div class="fila"><label>Latitud<input id="f-lat" inputmode="decimal"></label><label>Longitud<input id="f-lng" inputmode="decimal"></label><button class="btn fijo" data-act="coordManual">Usar estas coordenadas</button></div>
     <div class="mut">Sirve cuando el buscador no encuentra la dirección. Las copiás desde Google Maps (clic derecho sobre el punto).</div></details>
     <div class="sec">3. Servicio</div>
@@ -83,12 +84,13 @@
       if (!r) { M.ag.coords = null; est.innerHTML = '<span style="color:var(--cancelado)">No se encontró la dirección. Revisala o cargá las coordenadas a mano.</span>'; return; }
       M.ag.coords = { lat: r.lat, lng: r.lng, verif: r.verif };
       est.innerHTML = r.verif === 'verificada' ? '<span style="color:var(--verde)">Ubicación verificada.</span>' : '<span style="color:var(--pendiente)">Ubicación aproximada: no se encontró la altura exacta.</span>';
+      if (M.mapaAgendar) M.mapaAgendar();
     } catch (e) { M.ag.coords = null; est.innerHTML = '<span style="color:var(--cancelado)">El servicio de direcciones no está disponible ahora. No se localizó nada.</span>'; }
   };
   M.acts.coordManual = () => {
     const lat = parseFloat(val('f-lat').replace(',', '.')), lng = parseFloat(val('f-lng').replace(',', '.'));
     if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { M.toast('Coordenadas inválidas.', true); return; }
-    M.ag.coords = { lat, lng, verif: 'manual' }; M.$('#loc-est').innerHTML = '<span style="color:var(--verde)">Punto cargado a mano.</span>';
+    M.ag.coords = { lat, lng, verif: 'manual' }; M.$('#loc-est').innerHTML = '<span style="color:var(--verde)">Punto cargado a mano.</span>'; if (M.mapaAgendar) M.mapaAgendar();
   };
 
   // ---------- tarifa sugerida ----------
