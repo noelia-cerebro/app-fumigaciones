@@ -22,12 +22,12 @@
     <div class="sec">2. Dirección</div>
     <div class="fila"><label>Calle<input id="f-calle" value="${v(d.calle)}"></label><label>Altura<input id="f-altura" inputmode="numeric" value="${v(d.altura)}"></label></div>
     <div class="fila"><label>Torre<input id="f-torre" value="${v(d.torre)}"></label><label>Piso<input id="f-piso" value="${v(d.piso)}"></label><label>Depto.<input id="f-depto" value="${v(d.depto)}"></label></div>
-    <div class="fila"><label>Barrio<input id="f-barrio" value="${v(d.barrio)}"></label><label>Zona<input id="f-zona" placeholder="Ej: Centro, Sur" value="${v(d.zona)}"></label></div>
+    <div class="fila"><label>Barrio<input id="f-barrio" value="${v(d.barrio)}"></label><label>Zona<input id="f-zona" list="zonas" placeholder="Ej: Centro, Sur" value="${v(d.zona)}" data-chg="zonaDias"></label><datalist id="zonas">${M.zonasConocidas().map(z => `<option>${esc(z)}</option>`).join('')}</datalist></div>
     <div class="fila"><label>Localidad<input id="f-localidad" list="loc" value="${v(d.localidad, cfg.localidades[0])}"></label><datalist id="loc">${cfg.localidades.map(l => `<option>${esc(l)}</option>`).join('')}</datalist>
     <label>Provincia<input id="f-provincia" value="${v(d.provincia, cfg.provincia)}"></label></div>
     <label>Referencias (portón, timbre, entre calles…)<input id="f-ref" value="${v(d.ref)}"></label>
     <div class="acciones" style="margin-top:8px"><button class="btn" data-act="localizar">Localizar dirección</button><span id="loc-est" class="mut"></span></div>
-    <div id="zona-sug" class="mut" style="margin-top:6px"></div><div id="mapa-ag" class="mapa" hidden></div>
+    <div id="zona-sug" class="mut" style="margin-top:6px"></div><div id="zona-dias">${M.pintarZonaDias()}</div><div id="mapa-ag" class="mapa" hidden></div>
     <details style="margin-top:6px"><summary class="mut">Cargar coordenadas a mano</summary><div class="fila"><label>Latitud<input id="f-lat" inputmode="decimal"></label><label>Longitud<input id="f-lng" inputmode="decimal"></label><button class="btn fijo" data-act="coordManual">Usar estas coordenadas</button></div>
     <div class="mut">Sirve cuando el buscador no encuentra la dirección. Las copiás desde Google Maps (clic derecho sobre el punto).</div></details>
     <div class="sec">3. Servicio</div>
@@ -40,6 +40,8 @@
     ${M.puede('finanzas') ? `<div class="fila"><label>Valor del servicio ($)<input id="f-valor" type="number" min="0" value="${v(p.valor)}"></label>
     <label>Forma de pago prevista<select id="f-pago"><option value="">Sin definir</option>${opt(['Efectivo', 'Transferencia', 'Otro'], p.pago)}</select></label><button class="btn fijo" data-act="sugerirTarifa">Sugerir precio</button></div>` : ''}
     <label style="margin-top:8px">Observaciones de este turno<textarea id="f-obs">${v(p.obs)}</textarea></label>
+    <div class="acciones" style="margin-top:12px"><button class="btn p" data-act="guardarCliente">Guardar solo el cliente (completo el resto después)</button></div>
+    <div class="mut">Alcanza con el nombre. Teléfono, dirección y turno los podés completar más tarde desde la ficha.</div>
     <div class="sec">4. Día y horario</div>
     <div class="fila"><label>Fecha deseada<input id="f-fecha" type="date" min="${M.hoy()}" value="${v(M.ag.fecha, M.hoy())}"></label>
     <label>Traslado manual de respaldo (min)<input id="f-trasl" type="number" min="0" placeholder="solo si no hay ruta" value="${v(cfg.trasladoManual)}" data-chg="trasl"></label>
@@ -57,6 +59,34 @@
     return { nombre: val('f-nombre'), tel: val('f-tel'), tipo: val('f-tipo'), empresa: val('f-empresa'), dir, inmueble: val('f-inmueble'), plaga: val('f-plaga'), servicio: val('f-servicio'), plan: val('f-plan'), dur: +val('f-dur') || M.durDefault(), valor: +val('f-valor') || 0, pago: val('f-pago'), obs: val('f-obs'), empleadoId: val('f-emp'), fecha: val('f-fecha'), fsel: val('f-fsel'), hsel: val('f-hsel') };
   }
   const dirPrev = () => { const f = leer(); return Object.assign({}, f.dir, M.ag.coords || {}); };
+
+  // ---------- días con clientes en la misma zona ----------
+  const nz = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  M.zonasConocidas = () => [...new Set(M.db.clientes.flatMap(c => c.dirs.map(d => d.zona)).filter(Boolean))].sort();
+  M.pintarZonaDias = () => {
+    const zona = val('f-zona') || ((M.ag.pre || {}).dir || {}).zona || '', nuevo = M.ag.coords;
+    if (!zona && !nuevo) return '<div class="mut">Cuando pongas la zona o localices la dirección, acá te muestro qué días ya vas a estar por ahí.</div>';
+    const cfg = M.db.config, hoy = M.hoy(), dias = [];
+    for (let i = 0; dias.length < 14 && i < 40; i++) { const d = C.sumarDias(hoy, i); if (cfg.dias.includes(C.diaSemana(d))) dias.push(d); }
+    const filas = [];
+    dias.forEach(d => {
+      const act = M.activosDe(d);
+      const en = act.filter(t => { const dd = M.dirDe(t); if (!dd) return false; return (zona && nz(dd.zona) === nz(zona)) || (nuevo && M.tieneCoords(dd) && C.distKm(nuevo, dd) <= 3); }).sort((a, b) => a.ini - b.ini);
+      if (en.length) filas.push({ d, en, total: act.length });
+    });
+    const tit = zona ? `zona ${esc(zona)}` : 'esta dirección';
+    if (!filas.length) return `<div class="aviso">Ningún día de las próximas 2 semanas tiene clientes en ${tit}. Podés agendar en cualquier día libre.</div>`;
+    return `<div class="sec">Días con clientes en ${tit}</div>` + filas.map(f => `<div class="tarjeta"><div class="cabecera-dia"><b>${M.fechaLarga(f.d)}</b><span class="mut">${f.en.length} cliente(s) en la zona · ${f.total} turno(s) en el día</span></div>
+      <div class="mut">${f.en.map(t => `${C.aHora(t.ini)} ${esc((M.cliente(t.clienteId) || {}).nombre || '')}`).join(' · ')}</div>
+      <div class="acciones"><button class="btn s p" data-act="diaZona" data-f="${f.d}">Ver horarios este día</button></div></div>`).join('');
+  };
+  M.refrescarZonaDias = () => { const b = M.$('#zona-dias'); if (b) b.innerHTML = M.pintarZonaDias(); };
+  M.chg.zonaDias = () => M.refrescarZonaDias();
+  M.acts.diaZona = b => {
+    M.$('#f-fecha').value = b.f; M.$('#f-fsel').value = b.f;
+    if (M.ag.coords) return M.acts.buscar();
+    M.toast('Fecha elegida. Localizá la dirección para ver los horarios exactos.');
+  };
 
   // ---------- teléfono repetido ----------
   M.chg.tel = s => {
@@ -85,6 +115,7 @@
       M.ag.coords = { lat: r.lat, lng: r.lng, verif: r.verif };
       est.innerHTML = r.verif === 'verificada' ? '<span style="color:var(--verde)">Ubicación verificada.</span>' : '<span style="color:var(--pendiente)">Ubicación aproximada: no se encontró la altura exacta.</span>';
       if (M.mapaAgendar) M.mapaAgendar();
+      M.refrescarZonaDias();
     } catch (e) { M.ag.coords = null; est.innerHTML = '<span style="color:var(--cancelado)">El servicio de direcciones no está disponible ahora. No se localizó nada.</span>'; }
   };
   M.acts.coordManual = () => {
@@ -155,18 +186,33 @@
   };
 
   // ---------- guardar ----------
+  const hayDir = d => !!(d.calle || d.altura || d.zona || d.barrio || d.ref);
+  function asegurarDir(c, f) {
+    if (!hayDir(f.dir)) return c.dirs[0] || null;
+    const igual = d => ['calle', 'altura', 'torre', 'piso', 'depto', 'localidad'].every(k => String(d[k] || '').toLowerCase() === String(f.dir[k] || '').toLowerCase());
+    let dir = c.dirs.find(igual);
+    if (!dir) { dir = Object.assign({ id: M.uid() }, f.dir); c.dirs.push(dir); }
+    if (M.ag.coords) { dir.lat = M.ag.coords.lat; dir.lng = M.ag.coords.lng; dir.verif = M.ag.coords.verif; }
+    return dir;
+  }
+  M.acts.guardarCliente = async () => {
+    const f = leer(); if (!f.nombre) return M.toast('Escribí al menos el nombre.', true);
+    let c = M.ag.clienteId ? M.cliente(M.ag.clienteId) : null;
+    if (!c) { const ex = digits(f.tel).length >= 6 && M.db.clientes.find(x => digits(x.tel) === digits(f.tel)); if (ex) { if (!(await M.confirmar(`Ya existe un cliente con ese teléfono: <b>${esc(ex.nombre)}</b>. ¿Usar ese cliente?`, 'Usar ese cliente'))) return; c = ex; } }
+    if (!c) { c = { id: M.uid(), nombre: f.nombre, tipo: f.tipo, tel: f.tel, tel2: '', email: '', empresa: f.empresa, contacto: '', obs: '', dirs: [], creado: new Date().toISOString() }; M.db.clientes.push(c); }
+    asegurarDir(c, f); M.log('Cliente guardado sin turno', c.nombre); M.guardar();
+    M.ag = { coords: null, sel: null, clienteId: null, recs: null, pre: null }; M.toast('Cliente guardado. Completá lo que falte desde su ficha.'); M.ir('clientes'); M.acts.ficha({ id: c.id });
+  };
   M.acts.guardar = async b => {
     const f = leer(), confirmar = b.c === '1';
     const err = m => { M.toast(m, true); };
     if (!f.nombre) return err('Falta el nombre del cliente.');
-    if (!f.tel) return err('Falta el teléfono.');
-    if (!(f.dir.calle && f.dir.altura) && !f.dir.zona && !f.dir.barrio) return err('Falta la dirección (o al menos la zona o el barrio).');
     if (!f.fsel || !f.hsel) return err('Elegí fecha y hora del turno.');
     if (f.dur < 20 || f.dur > 30) return err('La duración debe estar entre 20 y 30 minutos.');
     const ini = C.aMin(f.hsel);
-    if (!M.ag.coords && !(await M.confirmar('La dirección no está localizada. El turno se guarda, pero las recomendaciones geográficas serán aproximadas hasta que se ingrese una dirección precisa. ¿Guardar igual?', 'Guardar igual'))) return;
+    if (!M.ag.coords && (f.dir.calle || f.dir.zona || f.dir.barrio) && !(await M.confirmar('La dirección no está localizada. El turno se guarda, pero las recomendaciones geográficas serán aproximadas hasta que se ingrese una dirección precisa. ¿Guardar igual?', 'Guardar igual'))) return;
     let c = M.ag.clienteId ? M.cliente(M.ag.clienteId) : null;
-    if (!c) { const ex = M.db.clientes.find(x => digits(x.tel) === digits(f.tel)); if (ex) { if (!(await M.confirmar(`Ya existe un cliente con ese teléfono: <b>${esc(ex.nombre)}</b>. ¿Usar ese cliente?`, 'Usar ese cliente'))) return; c = ex; } }
+    if (!c) { const ex = digits(f.tel).length >= 6 && M.db.clientes.find(x => digits(x.tel) === digits(f.tel)); if (ex) { if (!(await M.confirmar(`Ya existe un cliente con ese teléfono: <b>${esc(ex.nombre)}</b>. ¿Usar ese cliente?`, 'Usar ese cliente'))) return; c = ex; } }
     // conflictos
     const act = M.activosDe(f.fsel), nuevoPt = M.ag.coords, puntos = M.puntosDe(act, nuevoPt, false), mat = nuevoPt ? await M.matriz(puntos) : null, trasl = M.armarTrasl(puntos, mat);
     const dupl = c && act.find(t => t.clienteId === c.id && t.ini === ini);
@@ -177,12 +223,9 @@
       if (!(await M.confirmar(`<b>Conflicto de horario:</b> ${txt}. ¿Guardar igual?`, 'Guardar igual'))) return;
     }
     if (!c) { c = { id: M.uid(), nombre: f.nombre, tipo: f.tipo, tel: f.tel, tel2: '', email: '', empresa: f.empresa, contacto: '', obs: '', dirs: [], creado: new Date().toISOString() }; M.db.clientes.push(c); }
-    const igual = d => ['calle', 'altura', 'torre', 'piso', 'depto', 'localidad'].every(k => String(d[k] || '').toLowerCase() === String(f.dir[k] || '').toLowerCase());
-    let dir = c.dirs.find(igual);
-    if (!dir) { dir = Object.assign({ id: M.uid() }, f.dir); c.dirs.push(dir); }
-    if (M.ag.coords) { dir.lat = M.ag.coords.lat; dir.lng = M.ag.coords.lng; dir.verif = M.ag.coords.verif; }
+    const dir = asegurarDir(c, f);
     const quien = M.quien(), ahora = new Date().toISOString();
-    const t = { id: M.uid(), clienteId: c.id, dirId: dir.id, fecha: f.fsel, ini, dur: f.dur, plaga: f.plaga, servicio: f.servicio, inmueble: f.inmueble, plan: f.plan, obs: f.obs, valor: f.valor, pagoPrevisto: f.pago, estado: confirmar ? 'confirmado' : 'pendiente', empleadoId: f.empleadoId, creado: { por: quien, cuando: ahora }, historial: [{ cuando: ahora, por: quien, cambio: 'Turno creado como ' + (confirmar ? 'confirmado' : 'pendiente') }] };
+    const t = { id: M.uid(), clienteId: c.id, dirId: dir ? dir.id : null, fecha: f.fsel, ini, dur: f.dur, plaga: f.plaga, servicio: f.servicio, inmueble: f.inmueble, plan: f.plan, obs: f.obs, valor: f.valor, pagoPrevisto: f.pago, estado: confirmar ? 'confirmado' : 'pendiente', empleadoId: f.empleadoId, creado: { por: quien, cuando: ahora }, historial: [{ cuando: ahora, por: quien, cambio: 'Turno creado como ' + (confirmar ? 'confirmado' : 'pendiente') }] };
     M.db.turnos.push(t); M.log('Turno creado', `${c.nombre} ${t.fecha} ${C.aHora(t.ini)}`); M.guardar();
     M.ag = { coords: null, sel: null, clienteId: null, recs: null, pre: null }; M.est.fecha = t.fecha; M.est.modo = 'dia';
     M.toast('Turno guardado' + (confirmar ? ' y confirmado.' : ' como pendiente.')); M.ir('agenda');

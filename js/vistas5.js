@@ -42,7 +42,7 @@
     const fecha = (M.$('#f-fecha') || {}).value, pins = M.activosDe(fecha || M.hoy()).map((t, i) => ({ t, d: M.dirDe(t) })).filter(x => M.tieneCoords(x.d)).map((x, i) => ({ lat: x.d.lat, lng: x.d.lng, n: i + 1, estado: x.t.estado, txt: `${C.aHora(x.t.ini)} ${esc((M.cliente(x.t.clienteId) || {}).nombre || '')}` }));
     const zp = M.zonaProbable(p), box = M.$('#zona-sug'), inp = M.$('#f-zona');
     if (box) box.innerHTML = zp ? `Zona probable: <b style="color:var(--verde)">${esc(zp.z.zona)}</b> (a ${(zp.d / 1000).toFixed(1)} km del centro de la zona).` : 'Todavía no hay zonas calculadas cerca de este punto.';
-    if (zp && inp && !inp.value) inp.value = zp.z.zona;
+    if (zp && inp && !inp.value) inp.value = zp.z.zona; if (M.refrescarZonaDias) M.refrescarZonaDias();
     M.dibujarMapa('mapa-ag', { pins, nuevo: p, zonas: true });
   };
   const postAg = M.post.agendar; M.post.agendar = () => { if (postAg) postAg(); if (M.ag.coords) M.mapaAgendar(); };
