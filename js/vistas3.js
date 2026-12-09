@@ -7,7 +7,7 @@
   // ================= CLIENTES =================
   const listaClientes = () => {
     const q = (M.est.busqCliente || '').toLowerCase().trim();
-    const l = M.db.clientes.filter(c => !q || [c.nombre, c.tel, c.tel2, c.empresa, ...c.dirs.flatMap(d => [M.dirTexto(d), d.barrio, d.zona, d.localidad])].join(' ').toLowerCase().includes(q));
+    const l = M.db.clientes.filter(c => !q || [c.nombre, c.tel, c.tel2, c.empresa, ...(c.notas || []).map(n => n.texto), ...c.dirs.flatMap(d => [M.dirTexto(d), d.barrio, d.zona, d.localidad])].join(' ').toLowerCase().includes(q));
     return l.map(c => `<div class="tarjeta"><div class="cabecera-dia"><b>${esc(c.nombre)}</b> ${c.demo ? '<span class="tag demo">DEMO</span>' : ''}<span class="mut">${esc(c.tipo || '')}</span></div>
       <div class="mut">${esc(c.tel)} · ${c.dirs.map(d => esc(M.dirTexto(d))).join(' | ') || 'sin dirección'}</div>
       <div class="acciones"><button class="btn s" data-act="ficha" data-id="${c.id}">Abrir ficha</button><button class="btn s p" data-act="nuevoServicio" data-id="${c.id}">Agendar servicio</button></div></div>`).join('') || '<div class="tarjeta mut">No hay clientes que coincidan.</div>';
@@ -44,6 +44,10 @@
       <div class="mut">${esc(c.tipo || '')}${c.empresa ? ' · ' + esc(c.empresa) : ''}${c.contacto ? ' · contacto: ' + esc(c.contacto) : ''}</div>
       <div>Tel. ${esc(c.tel)}${c.tel2 ? ' · alt. ' + esc(c.tel2) : ''}${c.email ? ' · ' + esc(c.email) : ''}</div>
       ${c.obs ? `<div class="aviso">Permanente: ${esc(c.obs)}</div>` : ''}
+      <div class="sec">Notas</div>
+      <textarea id="nota-nueva" placeholder="Escribí una nota sobre este cliente (cómo es, qué pidió, qué hay que recordar…)"></textarea>
+      <div class="acciones" style="margin:6px 0"><button class="btn s p" data-act="agregarNota" data-id="${c.id}">Agregar nota</button></div>
+      ${(c.notas || []).slice().reverse().map(n => `<div class="tarjeta"><div style="white-space:pre-wrap">${esc(n.texto)}</div><div class="mut" style="margin-top:6px">${new Date(n.cuando).toLocaleString('es-AR', { timeZone: C.TZ, dateStyle: 'short', timeStyle: 'short' })} · ${esc(n.por || '')}${n.editada ? ' · editada' : ''}</div><div class="acciones"><button class="btn s" data-act="editarNota" data-c="${c.id}" data-n="${n.id}">Editar</button><button class="btn s r" data-act="borrarNota" data-c="${c.id}" data-n="${n.id}">Borrar</button></div></div>`).join('') || '<div class="mut">Todavía no hay notas.</div>'}
       <div class="sec">Direcciones</div>${c.dirs.map(d => `<div class="tarjeta"><div class="mut">Dirección (lo que se busca en el mapa)</div><b>${esc([`${d.calle || ''} ${d.altura || ''}`.trim(), d.localidad].filter(Boolean).join(', ') || 'Sin dirección')}</b>${M.dirUnidad(d) ? '<div class="mut" style="margin-top:6px">Unidad</div><div>' + esc(M.dirUnidad(d)) + '</div>' : ''}${d.ref ? '<div class="mut" style="margin-top:6px">Referencias</div><div>' + esc(d.ref) + '</div>' : ''}<div class="mut" style="margin-top:6px">${M.tieneCoords(d) ? 'Ubicación ' + (d.verif || '') : 'Sin ubicar en el mapa'}</div><div class="acciones"><a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d))}">Ver en Google Maps</a><button class="btn s" data-act="editarDir" data-c="${c.id}" data-d="${d.id}">Editar y buscar dirección</button></div></div>`).join('') || '<div class="mut">Sin direcciones.</div>'}
       <div class="acciones"><button class="btn s p" data-act="nuevoServicio" data-id="${c.id}">Agendar servicio</button><button class="btn s" data-act="editarCliente" data-id="${c.id}">Editar datos</button><a class="btn s" target="_blank" rel="noopener" href="${esc(M.waUrl(c.tel, ''))}">WhatsApp</a><a class="btn s" href="tel:${esc(c.tel)}">Llamar</a></div>
       <div class="sec">Historial (${ts.length})${fin ? ' · cobrado en servicios realizados: ' + M.money(total) : ''}</div>
@@ -53,6 +57,26 @@
         ${t.reprogramadoA ? '<div class="mut">Reprogramado: ver el turno nuevo.</div>' : ''}${t.reprogramadoDe ? '<div class="mut">Viene de una reprogramación.</div>' : ''}
         <div class="acciones"><button class="btn s" data-act="duplicar" data-id="${t.id}">Duplicar servicio</button></div></div>`).join('') || '<div class="mut">Todavía no tiene servicios.</div>'}
       <div class="fila" style="margin-top:10px"><button class="btn fijo" data-act="cerrar">Cerrar</button></div>`);
+  };
+
+  // ---- notas manuales del cliente ----
+  M.acts.agregarNota = b => {
+    const t = (M.$('#nota-nueva').value || '').trim(); if (!t) return M.toast('Escribí la nota primero.', true);
+    const c = M.cliente(b.id); (c.notas = c.notas || []).push({ id: M.uid(), texto: t, cuando: new Date().toISOString(), por: M.quien() });
+    M.log('Nota agregada', c.nombre); M.guardar(); M.acts.ficha({ id: c.id }); M.toast('Nota guardada.');
+  };
+  M.acts.editarNota = b => {
+    const n = M.cliente(b.c).notas.find(x => x.id === b.n);
+    M.abrir(`<h3>Editar nota</h3><form data-form="nota"><input type="hidden" name="c" value="${b.c}"><input type="hidden" name="n" value="${b.n}"><textarea name="texto" style="min-height:140px" required>${esc(n.texto)}</textarea><div class="fila" style="margin-top:10px"><button type="button" class="btn fijo" data-act="volverFicha" data-id="${b.c}">Cancelar</button><button class="btn p fijo">Guardar</button></div></form>`);
+  };
+  M.acts.volverFicha = b => M.acts.ficha({ id: b.id });
+  M.forms.nota = fd => {
+    const c = M.cliente(fd.get('c')), n = c.notas.find(x => x.id === fd.get('n')), t = String(fd.get('texto')).trim(); if (!t) return;
+    n.texto = t; n.editada = true; M.log('Nota editada', c.nombre); M.guardar(); M.acts.ficha({ id: c.id });
+  };
+  M.acts.borrarNota = async b => {
+    if (!(await M.confirmar('¿Borrar esta nota? No se puede recuperar.', 'Borrar'))) return M.acts.ficha({ id: b.c });
+    const c = M.cliente(b.c); c.notas = c.notas.filter(x => x.id !== b.n); M.log('Nota borrada', c.nombre); M.guardar(); M.acts.ficha({ id: c.id });
   };
 
   // ---- editar dirección: la dirección va separada de la unidad ----
