@@ -115,3 +115,6 @@ a.btn.p{color:#000}
 .pin{width:26px;height:26px;border-radius:50%;color:#000;font-weight:700;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 0 6px #000;font-size:.8rem}
 .pin.nuevo{background:#fff!important;border-color:var(--verde);box-shadow:0 0 10px var(--verde)}
 .leaflet-container{font-family:var(--texto)}
+
+.leaflet-tooltip{pointer-events:none;font-size:11px;padding:1px 5px;background:#000b;color:#7CFF00;border:1px solid #299B46;box-shadow:none}
+.leaflet-tooltip:before{display:none}

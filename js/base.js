@@ -84,12 +84,28 @@
     finally { clearTimeout(to); }
   }
   // Localiza una dirección. verif = 'verificada' solo si el proveedor encontró la altura exacta.
+  M.CENTRO = { lat: -32.9468, lng: -60.6393 }; M.MAX_KM = 60; // las direcciones son del Gran Rosario: un resultado a más de 60 km se descarta
+  const lejos = r => r && C.distKm(r, M.CENTRO) > M.MAX_KM;
+  async function nominatim(calle, d) {
+    const q = encodeURIComponent([calle, d.localidad, d.provincia, 'Argentina'].filter(Boolean).join(', '));
+    const j = await pedir(`https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&countrycodes=ar&viewbox=-61.0,-32.6,-60.5,-33.1&bounded=0&q=${q}`);
+    return j.length ? { lat: +j[0].lat, lng: +j[0].lon, verif: j[0].address && j[0].address.house_number ? 'verificada' : 'aproximada', nombre: j[0].display_name } : null;
+  }
+  async function photon(calle, d) {
+    const q = encodeURIComponent([calle, d.localidad, d.provincia].filter(Boolean).join(', '));
+    const j = await pedir(`https://photon.komoot.io/api/?limit=1&lat=${M.CENTRO.lat}&lon=${M.CENTRO.lng}&q=${q}`);
+    const f = j.features && j.features[0]; if (!f || !f.properties || f.properties.countrycode !== 'AR') return null;
+    return { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], verif: f.properties.housenumber ? 'verificada' : 'aproximada', nombre: f.properties.name || '' };
+  }
+  // Devuelve {lat,lng,verif} o null (no se encontró). Lanza error solo si NINGÚN servicio respondió.
   M.localizar = async d => {
     const calle = d.textoOrig ? d.textoOrig.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() : `${d.calle || ''} ${d.altura || ''}`.trim();
-    const q = encodeURIComponent([calle, d.localidad, d.provincia, 'Argentina'].filter(Boolean).join(', '));
-    const j = await pedir(`https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&countrycodes=ar&q=${q}`);
-    if (!j.length) return null;
-    return { lat: +j[0].lat, lng: +j[0].lon, verif: j[0].address && j[0].address.house_number ? 'verificada' : 'aproximada', nombre: j[0].display_name };
+    let r = null, fallo = 0;
+    try { r = await nominatim(calle, d); } catch (e) { fallo++; }
+    if (lejos(r)) r = null;
+    if (!r) { try { r = await photon(calle, d); } catch (e) { fallo++; } if (lejos(r)) r = null; }
+    if (!r && fallo === 2) throw new Error('sin servicio');
+    return r;
   };
   // Matriz de tiempos de manejo (minutos) y distancias (km). null si el servicio no responde.
   M.matriz = async puntos => {

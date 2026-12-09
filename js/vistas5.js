@@ -32,6 +32,7 @@
     if (o.zonas) M.zonasCalculadas().forEach(z => { L.circle([z.lat, z.lng], { radius: z.r, color: '#7CFF00', weight: 1, dashArray: '5 5', fillOpacity: 0.05 }).bindTooltip(`Zona ${z.zona} (${z.n} clientes)`, { permanent: true, direction: 'center', opacity: .8 }).addTo(map); });
     (o.pins || []).forEach(p => { pts.push([p.lat, p.lng]); L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div class="pin" style="background:${COLOR[p.estado] || '#fff'}">${p.n}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindPopup(p.txt).addTo(map); });
     if (o.linea && pts.length > 1) L.polyline(pts, { color: '#7CFF00', weight: 2, opacity: .7 }).addTo(map);
+    if (o.partida) { pts.push([o.partida.lat, o.partida.lng]); L.marker([o.partida.lat, o.partida.lng], { icon: L.divIcon({ className: '', html: '<div class="pin nuevo">P</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindPopup('Punto de partida').addTo(map); }
     if (o.nuevo) { pts.push([o.nuevo.lat, o.nuevo.lng]); L.marker([o.nuevo.lat, o.nuevo.lng], { icon: L.divIcon({ className: '', html: '<div class="pin nuevo">+</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindPopup('Dirección nueva').addTo(map); }
     if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 }); else map.setView([-32.9468, -60.6393], 11);
     setTimeout(() => map.invalidateSize(), 50);
@@ -47,8 +48,13 @@
   const postAg = M.post.agendar; M.post.agendar = () => { if (postAg) postAg(); if (M.ag.coords) M.mapaAgendar(); };
   M.mapaDia = () => {
     const f = M.est.mapaFecha, l = M.filtrar(M.turnosDe(f)).filter(t => C.ocupa(t));
+    const conC = l.filter(t => M.tieneCoords(M.dirDe(t))), sin = l.length - conC.length;
     const pins = l.map((t, i) => ({ t, d: M.dirDe(t), i })).filter(x => M.tieneCoords(x.d)).map(x => ({ lat: x.d.lat, lng: x.d.lng, n: x.i + 1, estado: x.t.estado, txt: `${C.aHora(x.t.ini)} ${esc((M.cliente(x.t.clienteId) || {}).nombre || '')}<br>${esc(M.dirTexto(x.d))}` }));
-    M.dibujarMapa('mapa-dia', { pins, zonas: true, linea: true });
+    const est = M.$('#mapa-est');
+    const sinC = l.filter(t => !M.tieneCoords(M.dirDe(t))), dd = t => M.dirDe(t) || {};
+    const sinDir = sinC.filter(t => !(dd(t).textoOrig || (dd(t).calle && dd(t).altura))).length, noEnc = sinC.filter(t => dd(t).noEncontrada).length, faltan = sin - sinDir - noEnc;
+    if (est) est.innerHTML = !l.length ? 'No hay servicios en esta fecha.' : `<b>${conC.length} de ${l.length}</b> servicios de este día están ubicados en el mapa.` + (faltan > 0 ? ` <button class="btn s p" data-act="localizarDia">Ubicar los ${faltan} que faltan</button>` : '') + (sinDir ? `<div>${sinDir} sin dirección cargada en la planilla.</div>` : '') + (noEnc ? `<div>${noEnc} con una dirección que el buscador no encontró: corregila a mano en Agendar cliente.</div>` : '') + '<div id="mapa-est2" class="mut"></div>';
+    M.dibujarMapa('mapa-dia', { pins, zonas: true, linea: true, partida: M.tieneInicio() ? M.db.config.inicio : null });
   };
   const postMapa = M.post.mapa; M.post.mapa = () => { if (postMapa) postMapa(); M.mapaDia(); };
 
@@ -111,19 +117,37 @@
   // ================= LOCALIZAR EN LOTE (1 pedido por segundo, como pide el servicio gratuito) =================
   M._stopLoc = false;
   M.acts.pararLoc = () => { M._stopLoc = true; };
-  M.acts.localizarTodo = async () => {
-    const pend = []; M.db.clientes.forEach(c => c.dirs.forEach(d => { if (!M.tieneCoords(d) && !d.noEncontrada && (d.textoOrig || (d.calle && d.altura))) pend.push(d); }));
-    const box = M.$('#loc-prog'); if (!pend.length) { if (box) box.textContent = 'No hay direcciones pendientes.'; return M.toast('No hay direcciones pendientes de localizar.'); }
-    M._stopLoc = false; let ok = 0, no = 0;
-    for (let i = 0; i < pend.length && !M._stopLoc; i++) {
-      const d = pend[i], b = M.$('#loc-prog');
-      if (b) b.innerHTML = `Localizando ${i + 1} de ${pend.length}… (${ok} encontradas, ${no} no) <button class="btn s" data-act="pararLoc">Parar</button>`;
-      try { const r = await M.localizar(d); if (r) { d.lat = r.lat; d.lng = r.lng; d.verif = r.verif; ok++; } else { d.noEncontrada = true; no++; } }
-      catch (e) { M.guardar(); if (b) b.innerHTML = 'El servicio de direcciones no responde. Lo localizado hasta ahora quedó guardado; podés seguir más tarde.'; return; }
-      if (i % 10 === 9) M.guardar(); await sleep(1100);
+  // Localiza direcciones de a una por segundo. Si un pedido falla, espera y reintenta; no se corta por un error suelto.
+  M.localizarLote = async (dirs, boxId, alTerminar) => {
+    const box = () => M.$('#' + boxId);
+    if (M._locCorriendo) return M.toast('Ya se está localizando. Esperá a que termine.', true);
+    if (!dirs.length) { if (box()) box().textContent = 'No hay direcciones pendientes.'; return M.toast('No hay direcciones pendientes de localizar.'); }
+    M._locCorriendo = true; M._stopLoc = false; let ok = 0, no = 0, err = 0, seguidos = 0;
+    for (let i = 0; i < dirs.length && !M._stopLoc; i++) {
+      const d = dirs[i];
+      if (box()) box().innerHTML = `Localizando ${i + 1} de ${dirs.length}… ${ok} encontradas, ${no} no encontradas, ${err} con error <button class="btn s" data-act="pararLoc">Parar</button>`;
+      let r, fallo = true;
+      for (let intento = 0; intento < 3 && fallo && !M._stopLoc; intento++) {
+        try { r = await M.localizar(d); fallo = false; } catch (e) { if (intento < 2) await sleep(3000 * (intento + 1)); }
+      }
+      if (fallo) { err++; seguidos++; d.errLoc = true; if (seguidos >= 8) break; }
+      else { seguidos = 0; delete d.errLoc; if (r) { d.lat = r.lat; d.lng = r.lng; d.verif = r.verif; ok++; } else { d.noEncontrada = true; no++; } }
+      if (i % 5 === 4) M.guardar(); await sleep(1100);
     }
-    M.guardar(); const b = M.$('#loc-prog'); if (b) b.textContent = `Listo: ${ok} localizadas, ${no} no encontradas${M._stopLoc ? ' (detenido, podés seguir)' : ''}. Las no encontradas se corrigen a mano en Agendar cliente.`;
+    M.guardar(); M._locCorriendo = false;
+    const corte = seguidos >= 8 ? ' Se cortó porque fallaron 8 seguidas: revisá tu internet y volvé a tocar el botón.' : M._stopLoc ? ' (detenido)' : '';
+    if (box()) box().innerHTML = `Listo: ${ok} localizadas, ${no} no encontradas, ${err} con error.${err ? ' Tocá el botón de nuevo para reintentar las que dieron error.' : ''}${corte}${no ? ' Las no encontradas se corrigen a mano en Agendar cliente.' : ''}`;
+    if (alTerminar) alTerminar();
   };
+  const pendientes = soloDia => {
+    const hoy = M.hoy(), prio = {}; // prioridad: primero los turnos de hoy en adelante, por fecha
+    M.db.turnos.forEach(t => { if (!C.ocupa(t)) return; const k = t.fecha >= hoy ? t.fecha : '9' + t.fecha; if (!prio[t.dirId] || k < prio[t.dirId]) prio[t.dirId] = k; });
+    const l = []; M.db.clientes.forEach(c => c.dirs.forEach(d => { if (!M.tieneCoords(d) && !d.noEncontrada && (d.textoOrig || (d.calle && d.altura))) l.push(d); }));
+    const dia = new Set(M.turnosDe(M.est.mapaFecha).map(t => t.dirId));
+    return (soloDia ? l.filter(d => dia.has(d.id)) : l).sort((a, b) => (prio[a.id] || 'z').localeCompare(prio[b.id] || 'z'));
+  };
+  M.acts.localizarTodo = () => { M.db.clientes.forEach(c => c.dirs.forEach(d => { delete d.errLoc; })); return M.localizarLote(pendientes(false), 'loc-prog'); };
+  M.acts.localizarDia = () => M.localizarLote(pendientes(true), 'mapa-est2', () => { M.render(); });
 
   // ================= PLANILLA INCLUIDA (solo existe en la copia que armé para vos) =================
   async function cargarIncluida() {

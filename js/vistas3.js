@@ -70,7 +70,7 @@
       <div class="acciones" style="margin:10px 0">${link ? `<a class="btn p" target="_blank" rel="noopener" href="${esc(link)}">Ver recorrido del día</a>` : ''}<button class="btn" data-act="reorg">REORGANIZAR MI DÍA</button></div>
       ${stops.length > 10 ? '<div class="aviso">Google Maps admite hasta 9 paradas intermedias por enlace; el recorrido puede quedar cortado.</div>' : ''}
       <div id="reorg"></div>
-      <div id="mapa-dia" class="mapa"></div><div class="mut">Los números siguen el orden actual de la agenda; el círculo punteado marca la zona según tus clientes ya localizados. No es una ruta optimizada.</div>
+      <div id="mapa-est" class="mut" style="margin-top:8px"></div><div id="mapa-dia" class="mapa"></div><div class="mut">Los números siguen el orden actual de la agenda; el círculo punteado marca la zona según tus clientes ya localizados. No es una ruta optimizada.</div>
       <div class="sec">Orden actual (${l.length})</div>
       ${l.map((t, i) => { const c = M.cliente(t.clienteId), d = M.dirDe(t); return `<div class="tarjeta"><div class="cabecera-dia"><b>${i + 1}. ${C.aHora(t.ini)} · ${esc(c ? c.nombre : '')}</b>${M.badge(t.estado)}</div><div class="mut">${esc(M.dirCompleta(d || {}))} · ${M.tieneCoords(d) ? 'ubicación ' + d.verif : 'SIN LOCALIZAR'}</div><div class="acciones"><a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d || {}))}">Cómo llegar</a></div></div>`; }).join('') || '<div class="tarjeta mut">No hay servicios en esta fecha.</div>'}`;
   };
