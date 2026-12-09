@@ -9,14 +9,10 @@ App para que los empleados (técnicos y quien agenda) carguen la dirección de u
 3. muestre los **horarios disponibles** y guarde el turno.
 
 ## Estado
-- v0 (prototipo): web estática en HTML/JS, sin servidor. Datos en el navegador (`localStorage`), con exportar/importar JSON.
-- Direcciones: OpenStreetMap Nominatim (gratis, solo Argentina).
-
-## Pendiente / próximos pasos
-- Base de datos compartida (para que todos los empleados vean la misma agenda): Supabase o Firebase.
-- Login por empleado.
-- Mapa con los turnos del día y orden de ruta.
-- Publicarla (GitHub Pages / Netlify) y usarla como app en el celular (PWA).
+- Borrador v1 de "MOBAL Fumigaciones" según el PROMPT MAESTRO de Noelia (web estática HTML/JS, sin servidor, datos en localStorage).
+- Hecho: reglas de horarios probadas (tests/core.test.js), Inicio, Agenda (día/semana/mes + filtros), Agendar cliente con recomendaciones, Clientes, Mapa y recorridos + REORGANIZAR MI DÍA, Cobros, Empleados (vista), Recurrentes, Configuración, WhatsApp con plantillas.
+- Falta: base de datos real y sincronización (Supabase), login y permisos reales, Google Maps (geocodificación, rutas con tránsito, mapa con pines), PWA instalable, certificados, notificaciones configurables, estadísticas, logo oficial (assets/logo.png).
+- Reglas de negocio del prompt: no cambiarlas sin autorización de Noelia. No inventar tarifas, clientes ni tiempos de traslado.
 
 ## Reglas
 - Hablarle a Noelia en español rioplatense, simple y corto; ella no programa: dar pasos concretos.
