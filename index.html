@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos de fumigación</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Turnos de fumigación</h1>
+  <nav>
+    <button data-tab="nuevo" class="active">Nuevo turno</button>
+    <button data-tab="agenda">Agenda</button>
+    <button data-tab="ajustes">Zonas y horarios</button>
+  </nav>
+</header>
+
+<main>
+  <!-- NUEVO TURNO -->
+  <section id="tab-nuevo">
+    <h2>1. Dirección del cliente</h2>
+    <div class="row">
+      <input id="direccion" placeholder="Ej: Av. Rivadavia 1234, Morón, Buenos Aires">
+      <button id="btn-buscar">Buscar días</button>
+    </div>
+    <p id="estado" class="muted"></p>
+
+    <div id="resultado" hidden>
+      <h2>2. Zona y días sugeridos</h2>
+      <p id="zona-detectada"></p>
+      <div id="dias"></div>
+
+      <div id="form-turno" hidden>
+        <h2>3. Confirmar turno</h2>
+        <p id="elegido" class="elegido"></p>
+        <div class="row">
+          <input id="cliente" placeholder="Nombre del cliente">
+          <input id="telefono" placeholder="Teléfono">
+        </div>
+        <textarea id="notas" placeholder="Notas (tipo de plaga, m², accesos, etc.)"></textarea>
+        <label>Asignar a técnico <select id="tecnico"></select></label>
+        <button id="btn-guardar" class="primary">Guardar turno</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AGENDA -->
+  <section id="tab-agenda" hidden>
+    <h2>Agenda</h2>
+    <div class="row">
+      <label>Desde <input type="date" id="ag-desde"></label>
+      <label>Zona
+        <select id="ag-zona"><option value="">Todas</option></select>
+      </label>
+    </div>
+    <div id="lista-agenda"></div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section id="tab-ajustes" hidden>
+    <h2>Horarios</h2>
+    <div class="row">
+      <label>Desde (hora) <input type="number" id="h-ini" min="0" max="23"></label>
+      <label>Hasta (hora) <input type="number" id="h-fin" min="1" max="24"></label>
+      <label>Duración del turno (min) <input type="number" id="h-dur" min="15" step="15"></label>
+      <label>Técnicos en la calle <input type="number" id="h-tec" min="1"></label>
+    </div>
+    <div id="dias-semana" class="row"></div>
+
+    <h2>Zonas</h2>
+    <p class="muted">Cada zona tiene un nombre y una dirección de referencia (el centro de la zona). La app ubica al cliente en la zona más cercana.</p>
+    <div class="row">
+      <input id="z-nombre" placeholder="Nombre (ej: Zona Oeste)">
+      <input id="z-dir" placeholder="Dirección de referencia (ej: Plaza de Morón, Buenos Aires)">
+      <button id="btn-zona">Agregar zona</button>
+    </div>
+    <ul id="lista-zonas"></ul>
+
+    <h2>Técnicos</h2>
+    <div class="row">
+      <input id="t-nombre" placeholder="Nombre del técnico">
+      <button id="btn-tecnico">Agregar</button>
+    </div>
+    <ul id="lista-tecnicos"></ul>
+
+    <h2>Copia de seguridad</h2>
+    <button id="btn-exportar">Descargar datos</button>
+    <label class="file">Cargar datos <input type="file" id="archivo" accept=".json"></label>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
