@@ -1,6 +1,6 @@
 # MOBAL Fumigaciones — borrador de la app
 
-Borrador navegable de la app de gestión (agenda inteligente por ubicación). Abrir `index.html`.
+Aplicación navegable de la app de gestión (agenda inteligente por ubicación). Abrir `index.html`.
 
 - `js/core.js`: reglas de horarios (intervalos de 15 min, duración + traslado, redondeo hacia arriba), regla de las 12:00 de Argentina, conflictos, saldos.
 - `tests/core.test.js`: pruebas de esas reglas → `node tests/core.test.js`.

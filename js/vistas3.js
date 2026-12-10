@@ -208,7 +208,7 @@
 
   // ================= EMPLEADOS =================
   M.vistas.empleados = () => `<h2>Empleados</h2>
-    <div class="aviso">Borrador: “Ver como” muestra cómo se vería la app para un empleado. La protección real de los datos (inicio de sesión y permisos en el servidor) todavía no está conectada.</div>
+    <div class="aviso">“Ver como” muestra cómo se vería la app para un empleado. La protección real de los datos (inicio de sesión y permisos en el servidor) todavía no está conectada.</div>
     ${M.db.empleados.map(e => `<div class="tarjeta"><div class="cabecera-dia"><b>${esc(e.nombre)}</b> ${e.demo ? '<span class="tag demo">DEMO</span>' : ''}<span class="mut">${esc(e.tel || '')}</span></div>
       <div class="mut">Ve sus servicios asignados, direcciones, teléfono y observaciones.${e.permisos.finanzas ? ' · Puede ver finanzas.' : ''}${e.permisos.agendar ? ' · Puede agendar.' : ''}</div>
       <div class="acciones"><button class="btn s" data-act="verComo" data-id="${e.id}">Ver como este empleado</button><button class="btn s" data-act="permisos" data-id="${e.id}">Permisos</button><button class="btn s r" data-act="quitarEmp" data-id="${e.id}">Quitar</button></div></div>`).join('') || '<div class="tarjeta mut">Todavía no hay empleados.</div>'}
