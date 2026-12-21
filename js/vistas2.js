@@ -13,45 +13,67 @@
     const v = (x, def = '') => esc(x != null && x !== '' ? x : def);
     const sel = M.ag.sel;
     return `<h2>Agendar cliente</h2>
+    <div class="sec">1. ¿Dónde es?</div>
+    <div class="fila"><label>Calle<input id="f-calle" value="${v(d.calle)}" data-chg="dirCambio" autocomplete="off"></label><label>Altura<input id="f-altura" inputmode="numeric" value="${v(d.altura)}" data-chg="dirCambio"></label></div>
+    <div class="fila"><label>Localidad<input id="f-localidad" list="loc" value="${v(d.localidad, cfg.localidades[0])}" data-chg="dirCambio"></label><datalist id="loc">${cfg.localidades.map(l => `<option>${esc(l)}</option>`).join('')}</datalist>
+    <label>Zona (si el cliente te la dice)<input id="f-zona" list="zonas" placeholder="Ej: Sur, Centro" value="${v(d.zona)}" data-chg="zonaDias"></label><datalist id="zonas">${M.zonasConocidas().map(z => `<option>${esc(z)}</option>`).join('')}</datalist></div>
+    <details><summary class="mut">Departamento, piso, barrio y referencias</summary>
+      <div class="fila"><label>Torre<input id="f-torre" value="${v(d.torre)}"></label><label>Piso<input id="f-piso" value="${v(d.piso)}"></label><label>Depto.<input id="f-depto" value="${v(d.depto)}"></label></div>
+      <div class="fila"><label>Barrio<input id="f-barrio" value="${v(d.barrio)}"></label><label>Provincia<input id="f-provincia" value="${v(d.provincia, cfg.provincia)}"></label></div>
+      <label>Referencias (portón, timbre, entre calles…)<input id="f-ref" value="${v(d.ref)}"></label>
+      <div class="mut">El departamento y el piso no se usan para buscar en el mapa: solo la calle y la altura.</div></details>
+    <div class="fila" style="margin-top:10px"><label>Buscar desde el día<input id="f-fecha" type="date" min="${M.hoy()}" value="${v(M.ag.fecha, M.hoy())}"></label><button class="btn p fijo" data-act="buscarDias">Buscar días y horarios</button><button class="btn fijo" data-act="verMaps">Ver en Google Maps</button></div>
+    <div id="loc-est" class="mut" style="margin-top:6px"></div>
+    <div id="zona-sug" class="mut" style="margin-top:6px"></div><div id="zona-dias">${M.pintarZonaDias()}</div>
+    <div id="mapa-ag" class="mapa" hidden></div>
+    <div id="recs">${M.ag.recs ? M.pintarRecs() : ''}</div>
+    <details style="margin-top:8px"><summary class="mut">Opciones avanzadas (coordenadas y traslado manual)</summary>
+      <div class="fila"><label>Latitud<input id="f-lat" inputmode="decimal"></label><label>Longitud<input id="f-lng" inputmode="decimal"></label><button class="btn fijo" data-act="coordManual">Usar estas coordenadas</button></div>
+      <div class="mut">Sirve cuando el buscador no encuentra la dirección. Las copiás desde Google Maps (clic derecho sobre el punto).</div>
+      <label>Traslado manual de respaldo (min)<input id="f-trasl" type="number" min="0" placeholder="solo si no hay ruta" value="${v(cfg.trasladoManual)}" data-chg="trasl"></label>
+      <div class="mut">El traslado se calcula con la ruta real. El valor manual se usa solo si el servicio de rutas no responde.</div></details>
+    <div class="sec">2. Cliente</div>
     <div id="dup"></div>
-    <div class="sec">1. Cliente</div>
     <div class="fila"><label>Nombre y apellido<input id="f-nombre" value="${v(p.nombre)}" autocomplete="off"></label>
     <label>Teléfono<input id="f-tel" type="tel" inputmode="tel" value="${v(p.tel)}" data-chg="tel"></label></div>
-    <div class="fila"><label>Tipo de cliente<select id="f-tipo">${opt(['Particular', 'Empresa', 'Institución'], p.tipo)}</select></label>
-    <label>Empresa o institución (si corresponde)<input id="f-empresa" value="${v(p.empresa)}"></label></div>
-    <div class="sec">2. Dirección</div>
-    <div class="fila"><label>Calle<input id="f-calle" value="${v(d.calle)}"></label><label>Altura<input id="f-altura" inputmode="numeric" value="${v(d.altura)}"></label></div>
-    <div class="fila"><label>Torre<input id="f-torre" value="${v(d.torre)}"></label><label>Piso<input id="f-piso" value="${v(d.piso)}"></label><label>Depto.<input id="f-depto" value="${v(d.depto)}"></label></div>
-    <div class="fila"><label>Barrio<input id="f-barrio" value="${v(d.barrio)}"></label><label>Zona<input id="f-zona" list="zonas" placeholder="Ej: Centro, Sur" value="${v(d.zona)}" data-chg="zonaDias"></label><datalist id="zonas">${M.zonasConocidas().map(z => `<option>${esc(z)}</option>`).join('')}</datalist></div>
-    <div class="fila"><label>Localidad<input id="f-localidad" list="loc" value="${v(d.localidad, cfg.localidades[0])}"></label><datalist id="loc">${cfg.localidades.map(l => `<option>${esc(l)}</option>`).join('')}</datalist>
-    <label>Provincia<input id="f-provincia" value="${v(d.provincia, cfg.provincia)}"></label></div>
-    <label>Referencias (portón, timbre, entre calles…)<input id="f-ref" value="${v(d.ref)}"></label>
-    <div class="acciones" style="margin-top:8px"><button class="btn" data-act="localizar">Localizar dirección</button><span id="loc-est" class="mut"></span></div>
-    <div id="zona-sug" class="mut" style="margin-top:6px"></div><div id="zona-dias">${M.pintarZonaDias()}</div><div id="mapa-ag" class="mapa" hidden></div>
-    <details style="margin-top:6px"><summary class="mut">Cargar coordenadas a mano</summary><div class="fila"><label>Latitud<input id="f-lat" inputmode="decimal"></label><label>Longitud<input id="f-lng" inputmode="decimal"></label><button class="btn fijo" data-act="coordManual">Usar estas coordenadas</button></div>
-    <div class="mut">Sirve cuando el buscador no encuentra la dirección. Las copiás desde Google Maps (clic derecho sobre el punto).</div></details>
+    <div class="acciones" style="margin-top:8px"><button class="btn" data-act="guardarCliente">Guardar solo el cliente</button></div>
+    <div class="mut">Alcanza con el nombre. Lo demás lo completás después desde la ficha.</div>
     <div class="sec">3. Servicio</div>
-    <div class="fila"><label>Tipo de inmueble<select id="f-inmueble">${opt(['Departamento', 'Casa', 'Local', 'Oficina', 'Otro'], p.inmueble)}</select></label>
-    <label>Plaga<input id="f-plaga" list="plagas" value="${v(p.plaga)}"></label><datalist id="plagas"><option>Cucarachas<option>Roedores<option>Hormigas<option>Pulgas<option>Garrapatas<option>Mosquitos<option>Arañas</datalist>
-    <label>Servicio solicitado<select id="f-servicio">${opt(['Fumigación', 'Desinfección', 'Desratización', 'Otro'], p.servicio)}</select></label></div>
-    <div class="fila"><label>Plan de servicio<select id="f-plan">${opt(['Servicio único', 'Semanal', 'Quincenal', 'Mensual', 'Personalizado'], p.plan)}</select></label>
-    <label>Duración (20 a 30 min)<input id="f-dur" type="number" min="20" max="30" step="5" value="${v(p.dur, cfg.dur)}"></label>
-    <label>Empleado<select id="f-emp"><option value="">Sin asignar</option>${M.db.empleados.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select></label></div>
-    ${M.puede('finanzas') ? `<div class="fila"><label>Valor del servicio ($)<input id="f-valor" type="number" min="0" value="${v(p.valor)}"></label>
-    <label>Forma de pago prevista<select id="f-pago"><option value="">Sin definir</option>${opt(['Efectivo', 'Transferencia', 'Otro'], p.pago)}</select></label><button class="btn fijo" data-act="sugerirTarifa">Sugerir precio</button></div>` : ''}
-    <label style="margin-top:8px">Observaciones de este turno<textarea id="f-obs">${v(p.obs)}</textarea></label>
-    <div class="acciones" style="margin-top:12px"><button class="btn p" data-act="guardarCliente">Guardar solo el cliente (completo el resto después)</button></div>
-    <div class="mut">Alcanza con el nombre. Teléfono, dirección y turno los podés completar más tarde desde la ficha.</div>
-    <div class="sec">4. Día y horario</div>
-    <div class="fila"><label>Fecha deseada<input id="f-fecha" type="date" min="${M.hoy()}" value="${v(M.ag.fecha, M.hoy())}"></label>
-    <label>Traslado manual de respaldo (min)<input id="f-trasl" type="number" min="0" placeholder="solo si no hay ruta" value="${v(cfg.trasladoManual)}" data-chg="trasl"></label>
-    <button class="btn p fijo" data-act="buscar">Buscar mejores horarios</button></div>
-    <div class="mut">El traslado se calcula con la ruta real. El valor manual se usa solo si el servicio de rutas no responde, y queda marcado como estimado.</div>
-    <div id="recs">${M.ag.recs ? M.pintarRecs() : ''}</div>
-    <div class="sec">Horario seleccionado</div>
+    <div class="fila"><label>Plaga<input id="f-plaga" list="plagas" value="${v(p.plaga)}"></label><datalist id="plagas"><option>Cucarachas<option>Roedores<option>Hormigas<option>Pulgas<option>Garrapatas<option>Mosquitos<option>Arañas</datalist>
+    <label>Valor ($)<input id="f-valor" type="number" min="0" value="${v(p.valor)}"></label></div>
+    <details><summary class="mut">Más datos del servicio</summary>
+      <div class="fila"><label>Tipo de cliente<select id="f-tipo">${opt(['Particular', 'Empresa', 'Institución'], p.tipo)}</select></label>
+      <label>Empresa o institución<input id="f-empresa" value="${v(p.empresa)}"></label></div>
+      <div class="fila"><label>Tipo de inmueble<select id="f-inmueble">${opt(['Departamento', 'Casa', 'Local', 'Oficina', 'Otro'], p.inmueble)}</select></label>
+      <label>Servicio solicitado<select id="f-servicio">${opt(['Fumigación', 'Desinfección', 'Desratización', 'Otro'], p.servicio)}</select></label>
+      <label>Plan<select id="f-plan">${opt(['Servicio único', 'Semanal', 'Quincenal', 'Mensual', 'Personalizado'], p.plan)}</select></label></div>
+      <div class="fila"><label>Duración (20 a 30 min)<input id="f-dur" type="number" min="20" max="30" step="5" value="${v(p.dur, cfg.dur)}"></label>
+      <label>Empleado<select id="f-emp"><option value="">Sin asignar</option>${M.db.empleados.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select></label>
+      <label>Forma de pago prevista<select id="f-pago"><option value="">Sin definir</option>${opt(['Efectivo', 'Transferencia', 'Otro'], p.pago)}</select></label><button class="btn fijo" data-act="sugerirTarifa">Sugerir precio</button></div>
+      <label style="margin-top:8px">Observaciones de este turno<textarea id="f-obs">${v(p.obs)}</textarea></label></details>
+    <div class="sec">4. Día y hora</div>
     <div class="tarjeta"><div class="fila"><label>Fecha<input id="f-fsel" type="date" value="${sel ? sel.fecha : ''}"></label><label>Hora de inicio<input id="f-hsel" type="time" step="900" value="${sel ? C.aHora(sel.ini) : ''}"></label></div>
-    <div class="mut" id="sel-nota">${sel && sel.rec ? 'Horario recomendado elegido. Podés cambiarlo a mano; si choca con otro turno, te aviso.' : 'Elegí una recomendación o escribí el horario a mano.'}</div>
+    <div class="mut" id="sel-nota">${sel && sel.rec ? 'Horario recomendado elegido. Podés cambiarlo a mano; si choca con otro turno, te aviso.' : 'Elegí uno de los horarios de arriba o escribí el tuyo.'}</div>
     <div class="acciones" style="margin-top:10px"><button class="btn" data-act="guardar" data-c="0">Guardar como pendiente</button><button class="btn p" data-act="guardar" data-c="1">Guardar y confirmar</button></div></div>`;
+  };
+  M.chg.dirCambio = () => {
+    M.ag.coords = null; M.ag.recs = null;
+    const e = M.$('#loc-est'); if (e) e.textContent = ''; const r = M.$('#recs'); if (r) r.innerHTML = ''; const m = M.$('#mapa-ag'); if (m) m.hidden = true;
+    M.refrescarZonaDias();
+  };
+  M.acts.verMaps = () => {
+    const d = Object.assign({}, leer().dir, M.ag.coords || {});
+    if (!d.calle && !d.zona) return M.toast('Escribí la calle y la altura primero.', true);
+    window.open(M.mapsUrl(d).replace('/dir/?api=1&destination=', '/search/?api=1&query='), '_blank', 'noopener');
+  };
+  M.acts.buscarDias = async () => {
+    const d = leer().dir;
+    if (!(d.calle && d.altura) && !d.zona && !d.barrio) return M.toast('Escribí calle y altura, o al menos la zona.', true);
+    if (d.calle && d.altura && !M.ag.coords) await M.acts.localizar();
+    M.refrescarZonaDias();
+    if (M.ag.coords) await M.acts.buscar();
+    else M.$('#recs').innerHTML = '<div class="aviso">Para ver horarios exactos hace falta ubicar la dirección (calle y altura). Mientras tanto, mirá arriba los días con clientes en la zona.</div>';
+    const z = M.$('#zona-dias'); if (z && z.scrollIntoView) z.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   function leer() {
@@ -235,11 +257,29 @@
   const turno = id => M.db.turnos.find(t => t.id === id);
   const hist = (t, txt) => { (t.historial = t.historial || []).push({ cuando: new Date().toISOString(), por: M.quien(), cambio: txt }); };
 
+  // Marca el servicio como realizado y registra el cobro solo (por el saldo del valor cargado). Lo hace una persona al tocar el botón: la app nunca lo marca sola.
+  function marcarRealizado(t) {
+    const antes = t.estado; t.estado = 'realizado'; t.finalizado = new Date().toISOString();
+    const saldo = M.saldo(t); let msg = 'Marcado como realizado.';
+    if (saldo > 0) {
+      const medio = ['Efectivo', 'Transferencia', 'Otro'].includes(t.pagoPrevisto) ? t.pagoPrevisto : 'Efectivo';
+      M.db.cobros.push({ id: M.uid(), turnoId: t.id, clienteId: t.clienteId, monto: saldo, medio, fecha: M.hoy(), obs: 'Cobro automático al marcar realizado', auto: true, por: M.quien(), cuando: new Date().toISOString(), demo: t.demo });
+      msg = `Realizado y cobrado: ${M.money(saldo)} (${medio}).`;
+    } else if (!(t.valor > 0)) msg = 'Realizado. No tiene valor cargado, así que no se registró ningún cobro.';
+    hist(t, `Estado: ${M.ESTADOS[antes]} → Realizado` + (saldo > 0 ? ' (cobro automático)' : '')); M.log('Servicio realizado', `${(M.cliente(t.clienteId) || {}).nombre}: ${antes} → realizado`);
+    M.guardar(); M.render(); M.toast(msg);
+  }
+  M.acts.cobrado = async b => {
+    const t = turno(b.id); if (!t || t.estado === 'realizado') return;
+    const s = M.saldo(t), c = M.cliente(t.clienteId) || {};
+    const txt = s > 0 ? `¿Marcar a <b>${esc(c.nombre)}</b> como realizado y cobrado <b>${M.money(s)}</b>?` : `¿Marcar a <b>${esc(c.nombre)}</b> como realizado? (No tiene valor cargado: no se registra cobro.)`;
+    if (await M.confirmar(txt, 'Sí, cobrado')) marcarRealizado(t);
+  };
   M.chg.estado = s => {
-    const t = turno(s.dataset.id); if (!t) return;
+    const t = turno(s.dataset.id); if (!t) return; M.cerrar();
     if (s.value === 'cancelado') { s.value = t.estado; return M.acts.cancelar({ id: t.id }); }
+    if (s.value === 'realizado' && t.estado !== 'realizado') return marcarRealizado(t);
     const antes = t.estado; t.estado = s.value;
-    if (s.value === 'realizado') t.finalizado = new Date().toISOString();
     hist(t, `Estado: ${M.ESTADOS[antes]} → ${M.ESTADOS[s.value]}`); M.log('Estado de turno', `${M.cliente(t.clienteId).nombre}: ${antes} → ${s.value}`);
     M.guardar(); M.render(); M.toast('Estado actualizado: ' + M.ESTADOS[s.value]);
   };

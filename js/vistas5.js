@@ -47,13 +47,13 @@
   };
   const postAg = M.post.agendar; M.post.agendar = () => { if (postAg) postAg(); if (M.ag.coords) M.mapaAgendar(); };
   M.mapaDia = () => {
-    const f = M.est.mapaFecha, l = M.filtrar(M.turnosDe(f)).filter(t => C.ocupa(t));
+    const f = M.est.mapaFecha, l = M.filtrar(M.turnosDe(f), true).filter(t => C.ocupa(t));
     const conC = l.filter(t => M.tieneCoords(M.dirDe(t))), sin = l.length - conC.length;
     const pins = l.map((t, i) => ({ t, d: M.dirDe(t), i })).filter(x => M.tieneCoords(x.d)).map(x => ({ lat: x.d.lat, lng: x.d.lng, n: x.i + 1, estado: x.t.estado, txt: `${C.aHora(x.t.ini)} ${esc((M.cliente(x.t.clienteId) || {}).nombre || '')}<br>${esc(M.dirTexto(x.d))}` }));
     const est = M.$('#mapa-est');
     const sinC = l.filter(t => !M.tieneCoords(M.dirDe(t))), dd = t => M.dirDe(t) || {};
     const sinDir = sinC.filter(t => !(dd(t).textoOrig || (dd(t).calle && dd(t).altura))).length, noEnc = sinC.filter(t => dd(t).noEncontrada).length, faltan = sin - sinDir - noEnc;
-    if (est) est.innerHTML = !l.length ? 'No hay servicios en esta fecha.' : `<b>${conC.length} de ${l.length}</b> servicios de este día están ubicados en el mapa.` + (faltan > 0 ? ` <button class="btn s p" data-act="localizarDia">Ubicar los ${faltan} que faltan</button>` : '') + (sinDir ? `<div>${sinDir} sin dirección cargada en la planilla.</div>` : '') + (noEnc ? `<div>${noEnc} con una dirección que el buscador no encontró: corregila a mano en Agendar cliente.</div>` : '') + '<div id="mapa-est2" class="mut"></div>';
+    if (est) est.innerHTML = !l.length ? 'No hay servicios en esta fecha.' : `<b>${conC.length} de ${l.length}</b> servicios de este día están ubicados en el mapa.` + (faltan > 0 && M.esAdmin() ? ` <button class="btn s p" data-act="localizarDia">Ubicar los ${faltan} que faltan</button>` : '') + (sinDir ? `<div>${sinDir} sin dirección cargada en la planilla.</div>` : '') + (noEnc ? `<div>${noEnc} con una dirección que el buscador no encontró: corregila a mano en Agendar cliente.</div>` : '') + '<div id="mapa-est2" class="mut"></div>';
     M.dibujarMapa('mapa-dia', { pins, zonas: true, linea: true, partida: M.tieneInicio() ? M.db.config.inicio : null });
   };
   const postMapa = M.post.mapa; M.post.mapa = () => { if (postMapa) postMapa(); M.mapaDia(); };

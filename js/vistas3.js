@@ -118,7 +118,7 @@
   // ================= MAPA Y RECORRIDOS =================
   const parada = d => M.tieneCoords(d) && ['verificada', 'manual'].includes(d.verif) ? `${d.lat},${d.lng}` : M.dirBusqueda(d);
   M.vistas.mapa = () => {
-    const f = M.est.mapaFecha, l = M.filtrar(M.turnosDe(f)).filter(t => C.ocupa(t)), cfg = M.db.config;
+    const f = M.est.mapaFecha, l = M.filtrar(M.turnosDe(f), true).filter(t => C.ocupa(t)), cfg = M.db.config;
     const stops = l.map(t => M.dirDe(t)).filter(Boolean);
     let link = '';
     if (stops.length) {
@@ -127,7 +127,7 @@
     }
     return `<h2>Mapa y recorridos</h2><div class="fila"><label>Fecha<input type="date" id="mp-fecha" value="${f}"></label></div>
       <div class="mut">Punto de partida: ${cfg.inicio && cfg.inicio.texto ? esc(cfg.inicio.texto) + (cfg.inicio.lat != null ? '' : ' (sin localizar)') : 'no configurado (Configuración)'}</div>
-      <div class="acciones" style="margin:10px 0">${link ? `<a class="btn p" target="_blank" rel="noopener" href="${esc(link)}">Ver recorrido del día</a>` : ''}<button class="btn" data-act="reorg">REORGANIZAR MI DÍA</button></div>
+      <div class="acciones" style="margin:10px 0">${link ? `<a class="btn p" target="_blank" rel="noopener" href="${esc(link)}">Ver recorrido del día</a>` : ''}${M.esAdmin() ? '<button class="btn" data-act="reorg">REORGANIZAR MI DÍA</button>' : ''}</div>
       ${stops.length > 10 ? '<div class="aviso">Google Maps admite hasta 9 paradas intermedias por enlace; el recorrido puede quedar cortado.</div>' : ''}
       <div id="reorg"></div>
       <div id="mapa-est" class="mut" style="margin-top:8px"></div><div id="mapa-dia" class="mapa"></div><div class="mut">Los números siguen el orden actual de la agenda; el círculo punteado marca la zona según tus clientes ya localizados. No es una ruta optimizada.</div>
@@ -216,7 +216,7 @@
     <div class="sec">Registro de actividad (últimos 15)</div>
     ${[...M.db.actividad].reverse().slice(0, 15).map(a => `<div class="mut">${new Date(a.cuando).toLocaleString('es-AR', { timeZone: C.TZ })} · ${esc(a.usuario)} · ${esc(a.accion)} ${esc(a.detalle)}</div>`).join('') || '<div class="mut">Sin actividad.</div>'}`;
   M.forms.empleado = fd => { M.db.empleados.push({ id: M.uid(), nombre: fd.get('nombre'), tel: fd.get('tel'), permisos: { finanzas: fd.has('finanzas'), agendar: fd.has('agendar') } }); M.log('Empleado creado', fd.get('nombre')); M.guardar(); M.render(); };
-  M.acts.verComo = b => { M.sesion.verComo = b.id; M.toast('Viendo como ' + M.quien()); location.hash = 'inicio'; M.render(); };
+  M.acts.verComo = b => { M.sesion.verComo = b.id; M.toast('Viendo como ' + M.quien()); location.hash = 'agenda'; M.render(); };
   M.acts.volverAdmin = () => { M.sesion.verComo = null; M.render(); };
   M.acts.quitarEmp = async b => { if (await M.confirmar('¿Quitar este empleado? Sus servicios quedan sin asignar.', 'Quitar')) { M.db.turnos.forEach(t => { if (t.empleadoId === b.id) t.empleadoId = ''; }); M.db.empleados = M.db.empleados.filter(e => e.id !== b.id); M.guardar(); M.render(); } };
   M.acts.permisos = b => { const e = M.db.empleados.find(x => x.id === b.id); M.abrir(`<h3>Permisos de ${esc(e.nombre)}</h3><form data-form="permisos"><input type="hidden" name="id" value="${e.id}"><label style="flex-direction:row;gap:6px"><input type="checkbox" name="finanzas" ${e.permisos.finanzas ? 'checked' : ''} style="width:auto;min-height:0"> Puede ver finanzas</label><label style="flex-direction:row;gap:6px"><input type="checkbox" name="agendar" ${e.permisos.agendar ? 'checked' : ''} style="width:auto;min-height:0"> Puede agendar clientes</label><div class="fila" style="margin-top:10px"><button type="button" class="btn fijo" data-act="cerrar">Volver</button><button class="btn p fijo">Guardar</button></div></form>`); };

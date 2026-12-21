@@ -118,3 +118,16 @@ a.btn.p{color:#000}
 
 .leaflet-tooltip{pointer-events:none;font-size:11px;padding:1px 5px;background:#000b;color:#7CFF00;border:1px solid #299B46;box-shadow:none}
 .leaflet-tooltip:before{display:none}
+
+/* simplificación: pestañas, clientes mensuales, tarjeta compacta */
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{flex:1;background:var(--g1);border:1px solid var(--g2);border-radius:10px;padding:10px 6px;color:var(--g3);cursor:pointer;font-weight:600}
+.tabs button.act{border-color:var(--verde);color:var(--verde);background:#7cff0012}
+.turno .nom{font-family:var(--display);font-size:1.25rem;margin-top:6px}
+.turno .nota{margin-top:6px;padding:6px 8px;border-radius:8px;background:#0d0d0d;font-size:.88rem;color:#d6d6d6}
+.turno .acciones{margin-top:10px}
+.turno.mensual{border-left-color:#A06BFF;background:#1a1426}
+.tag.mens{background:#A06BFF;color:#fff;font-weight:700}
+.mini.mensual{background:#1a1426}
+details{margin:8px 0}
+summary{cursor:pointer;padding:6px 0}

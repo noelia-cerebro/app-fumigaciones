@@ -83,13 +83,17 @@
   };
 
   // ================= ARRANQUE =================
+  // Lo único que puede hacer un empleado: cobrar, cancelar, moverse por la agenda y usar el mapa. Nada de modificar.
+  const EMPLEADO_ACTS = ['cobrado', 'cancelar', 'cerrar', 'si', 'no', 'agMover', 'agHoy', 'agModo', 'agDia', 'agLista', 'volverAdmin'];
+  const FORMS_EMPLEADO = ['cancelar'];
   document.addEventListener('click', e => {
     if (e.target.id === 'modal') return M.cerrar();
     const b = e.target.closest('[data-act]'); if (!b) return;
+    if (!M.esAdmin() && !EMPLEADO_ACTS.includes(b.dataset.act)) { M.toast('Solo el administrador puede hacer esto.', true); return; }
     const f = M.acts[b.dataset.act]; if (f) f(b.dataset, b, e);
   });
-  document.addEventListener('change', e => { const s = e.target.closest('[data-chg]'); if (s && M.chg[s.dataset.chg]) M.chg[s.dataset.chg](s); });
-  document.addEventListener('submit', e => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); if (M.forms[f.dataset.form]) M.forms[f.dataset.form](new FormData(f), f); });
+  document.addEventListener('change', e => { const s = e.target.closest('[data-chg]'); if (s && M.chg[s.dataset.chg] && (M.esAdmin() || s.dataset.chg === 'filtro')) M.chg[s.dataset.chg](s); });
+  document.addEventListener('submit', e => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); if (!M.esAdmin() && !FORMS_EMPLEADO.includes(f.dataset.form)) return M.toast('Solo el administrador puede hacer esto.', true); if (M.forms[f.dataset.form]) M.forms[f.dataset.form](new FormData(f), f); });
   window.addEventListener('hashchange', M.render);
   // Aviso cuando se mira como empleado
   const rend = M.render; M.render = () => { rend(); if (M.sesion.verComo) M.$('#vista').insertAdjacentHTML('afterbegin', `<div class="aviso">Estás viendo la app como ${esc(M.quien())}. <button class="btn s" data-act="volverAdmin">Volver a administrador</button></div>`); };
