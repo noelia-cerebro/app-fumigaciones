@@ -6,10 +6,13 @@
 
   const LUPA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
 
-  M.vistas.buscar = () => `<h2>Buscar turno</h2>
+  M.vistas.buscar = () => {
+    const hoy = M.hoy(), n = M.db.turnos.filter(t => t.fecha === hoy && C.ocupa(t) && t.estado !== 'realizado').length;
+    return `<div class="hoy"><div class="mut">Hoy</div><div class="fecha-grande">${M.fechaLarga(hoy)}</div><div class="mut">${n} servicio(s) por hacer · <a href="#agenda">Ver la agenda</a></div></div>
     <div class="lupa"><input id="b-txt" placeholder="Dirección o zona que dice el cliente" value="${esc(M.bq.texto)}" enterkeyhint="search" autocomplete="off"><button class="btn p" data-act="bBuscar" aria-label="Buscar">${LUPA}</button></div>
     <div class="mut" style="margin-top:6px">Ej: <i>Alvear 1234</i> · <i>Córdoba 2500, Funes</i> · <i>zona sur</i></div>
-    <div id="b-res">${M.bq.dias ? pintar() : ''}</div>`;
+    <div id="b-res">${M.bq.dias ? pintar() : ''}</div><div class="mut" style="margin-top:24px;text-align:center">Versión ${M.VERSION}</div>`;
+  };
   M.post.buscar = () => {
     const i = M.$('#b-txt'); if (!i) return;
     i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); M.acts.bBuscar(); } });
@@ -60,7 +63,7 @@
         const gaps = C.candidatosDia({ activos: act.map(t => ({ id: t.id, ini: t.ini, dur: t.dur })), dur, jornada: M.jornada(), bloqueos: M.bloqueos(), trasl, usaInicio });
         const set = new Set(); gaps.forEach(g => g.valid.forEach(T => set.add(T)));
         horarios = [...set].sort((a, b) => a - b);
-        sinCalc = gaps.some(g => g.sinTraslado) && !horarios.length;
+        sinCalc = !mat && !horarios.length;
       }
       return { fecha: d, cerca, total: act.length, horarios, sinCalc };
     }));
@@ -73,9 +76,36 @@
     const ver = h.slice(0, lim);
     return ver.map(T => `<button class="chip" data-act="bReservar" data-f="${d.fecha}" data-t="${T}">${C.aHora(T)}</button>`).join('') + (h.length > lim ? `<button class="chip mas" data-act="bMasHoras" data-f="${d.fecha}">+${h.length - lim}</button>` : '');
   };
-  const cardDia = d => `<div class="tarjeta dia"><div class="cabecera-dia"><b>${M.fechaLarga(d.fecha)}</b><span class="mut">${d.total} turno(s)</span></div>
-    ${d.cerca.length ? `<div class="mut">Ya vas por ahí: ${d.cerca.map(t => `${C.aHora(t.ini)} ${esc((M.cliente(t.clienteId) || {}).nombre || '')}`).join(' · ')}</div>` : '<div class="mut">Día sin clientes en la zona</div>'}
-    <div class="chips">${d.horarios ? (d.sinCalc ? '<span class="mut">No pude calcular el traslado este día.</span>' : chips(d, 8)) : '<span class="mut">Escribí la dirección completa (calle y altura) para ver los horarios.</span>'}</div></div>`;
+  // Línea del día: todos los servicios (de cualquier zona) y los huecos libres, para no superponer nada.
+  const hh = M.aHoraSeg || C.aHora;
+  function cardDia(d) {
+    const j = M.jornada(), dur = M.durDefault(), act = M.activosDe(d.fecha).sort((a, b) => a.ini - b.ini);
+    const ocup = act.map(t => ({ ini: t.ini, fin: t.ini + t.dur, t })).concat(M.bloqueos().map(b => ({ ini: b.ini, fin: b.fin, bloq: true }))).sort((a, b) => a.ini - b.ini);
+    const libre = (a, b) => a >= j.ini && b <= j.fin && !ocup.some(o => o.ini < b && o.fin > a);
+    const enZona = new Set(d.cerca.map(t => t.id));
+    const filas = []; let cur = j.ini;
+    const hueco = (a, b) => {
+      if (b - a < dur) return;
+      let ts = []; for (let T = Math.ceil(a / 30) * 30; T + dur <= b; T += 30) ts.push(T); if (!ts.length || ts[0] - a >= 15) ts.unshift(a);
+      if (d.horarios) ts = ts.filter(T => d.horarios.includes(T));
+      filas.push(`<div class="tl libre"><span class="tl-h">${C.aHora(a)}–${C.aHora(b)}</span><div class="chips">${ts.length ? ts.slice(0, 6).map(T => `<button class="chip" data-act="bReservar" data-f="${d.fecha}" data-t="${T}">${C.aHora(T)}</button>`).join('') : '<span class="mut">libre, pero no alcanza con el traslado</span>'}</div></div>`);
+    };
+    ocup.forEach(o => {
+      hueco(cur, o.ini);
+      if (o.bloq) filas.push(`<div class="tl bloq"><span class="tl-h">${C.aHora(o.ini)}–${C.aHora(o.fin)}</span><span class="mut">Bloqueado</span></div>`);
+      else {
+        const t = o.t, c = M.cliente(t.clienteId) || {}, dd = M.dirDe(t) || {}, z = enZona.has(t.id);
+        const ant = libre(o.ini - 60, o.ini), des = libre(o.fin, o.fin + 60);
+        filas.push(`<div class="tl ${z ? 'zona' : ''}"><span class="tl-h">${C.aHora(t.ini)}</span><div><b>${esc(c.nombre || '')}</b> <span class="mut">${esc(dd.zona || dd.barrio || '')}${t.horaSinDefinir ? ' · hora a definir' : ''}</span>${z ? `<div class="tags"><span class="tag ${ant ? 'ok' : ''}">${ant ? '1 h libre antes' : 'ocupado antes'}</span><span class="tag ${des ? 'ok' : ''}">${des ? '1 h libre después' : 'ocupado después'}</span></div>` : ''}</div></div>`);
+      }
+      cur = Math.max(cur, o.fin);
+    });
+    hueco(cur, j.fin);
+    return `<div class="tarjeta dia"><div class="cabecera-dia"><b>${M.fechaLarga(d.fecha)}</b><span class="mut">${d.total} turno(s)</span></div>
+      ${d.cerca.length ? `<div class="mut">En esta zona: ${d.cerca.length} servicio(s)</div>` : ''}
+      ${d.sinCalc ? '<div class="mut">No pude calcular el traslado este día.</div>' : ''}${filas.join('') || '<div class="mut">Día sin horarios libres.</div>'}
+      ${d.horarios ? '' : '<div class="mut" style="margin-top:6px">Los huecos no cuentan el traslado. Escribí calle y altura para afinarlos.</div>'}</div>`;
+  }
   function pintar() {
     const q = M.bq, ds = q.dias || [];
     const titulo = q.dir && q.dir.calle ? esc(`${q.dir.calle} ${q.dir.altura || ''}`.trim() + (q.dir.localidad ? ', ' + q.dir.localidad : '')) : '';
@@ -86,7 +116,7 @@
     if (q.coords) h += '<div id="b-mapa" class="mapa" hidden></div>';
     if (!ds.length) return h;
     const zona = ds.filter(d => d.cerca.length), otros = ds.filter(d => !zona.includes(d) && (d.horarios == null || d.horarios.length));
-    h += `<div class="sec">Días con clientes en la zona</div>` + (zona.length ? zona.map(cardDia).join('') : '<div class="aviso">Ningún día de las próximas 2 semanas tiene clientes en esa zona. Podés elegir uno de los días libres de abajo.</div>');
+    h += `<div class="sec">Días con servicios en la zona</div>` + (zona.length ? zona.map(cardDia).join('') : '<div class="aviso">Ningún día de las próximas 2 semanas tiene servicios en esa zona. Podés elegir uno de los días libres de abajo.</div>');
     if (otros.length) h += `<details ${zona.length ? '' : 'open'}><summary class="sec">Otros días con lugar (${otros.length})</summary>${otros.map(cardDia).join('')}</details>`;
     return h;
   }

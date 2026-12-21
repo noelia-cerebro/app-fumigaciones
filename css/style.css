@@ -142,3 +142,11 @@ summary{cursor:pointer;padding:6px 0}
 .chip:hover{background:var(--verde);color:#000}
 .chip.mas{border-color:var(--g3);color:var(--g3)}
 .tarjeta.dia .cabecera-dia b{text-transform:capitalize}
+.hoy{margin:4px 0 12px}
+.tl{display:flex;gap:10px;align-items:flex-start;padding:8px 8px;border-left:3px solid var(--g2);margin:4px 0;border-radius:6px}
+.tl-h{font-family:var(--display);font-size:1.05rem;color:var(--g3);min-width:86px}
+.tl.zona{border-left-color:var(--verde);background:#7cff0012}.tl.zona .tl-h{color:var(--verde)}
+.tl.libre{border-left-color:#35A7FF}.tl.libre .chips{margin-top:0}
+.tl.bloq{opacity:.6}
+.tl .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tag.ok{background:var(--verde);color:#000;font-weight:700}
