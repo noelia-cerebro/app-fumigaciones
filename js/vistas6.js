@@ -155,29 +155,28 @@
   const turnoPor = id => M.db.turnos.find(t => t.id === id);
   const activo = t => t && C.ocupa(t) && t.estado !== 'realizado';
   const delDia = f => M.filtrar(M.turnosDe(f), true).filter(activo).sort((a, b) => a.ini - b.ini);
-  const actual = () => { let i = M.rec.i; while (i < M.rec.ids.length) { if (activo(turnoPor(M.rec.ids[i]))) return i; i++; } return -1; };
   const gmaps = (d, origen) => M.mapsUrl(d) + '&travelmode=driving' + (origen ? `&origin=${origen.lat},${origen.lng}` : '');
+  // El recorrido se arma siempre con lo que hay en la agenda en este momento: si cancelás o movés un turno, cambia solo.
   M.panelRecorrido = f => {
     if (!M.rec || M.rec.fecha !== f) { const n = delDia(f).length; return n && M.est.lista === 'faltan' ? `<button class="btn p grande" data-act="recIniciar">Empezar recorrido (${n} parada${n > 1 ? 's' : ''})</button>` : ''; }
-    const i = actual();
-    if (i < 0) return `<div class="recorrido"><b>Recorrido terminado ✔</b><div class="mut">No quedan servicios por hacer en este día.</div><button class="btn" data-act="recFin">Cerrar recorrido</button></div>`;
-    const t = turnoPor(M.rec.ids[i]), c = M.cliente(t.clienteId) || {}, d = M.dirDe(t) || {}, primera = !M.rec.ids.slice(0, i).some(id => turnoPor(id) && turnoPor(id).estado === 'realizado');
+    const resto = delDia(f), hechas = M.turnosDe(f).filter(t => t.estado === 'realizado').length;
+    if (!resto.length) return `<div class="recorrido"><b>Recorrido terminado ✔</b><div class="mut">No quedan servicios por hacer en este día.</div><button class="btn" data-act="recFin">Cerrar recorrido</button></div>`;
+    const t = resto[0], c = M.cliente(t.clienteId) || {}, d = M.dirDe(t) || {}, primera = hechas === 0;
     const origen = primera && M.tieneInicio() ? M.db.config.inicio : null;
-    const sig = M.rec.ids.slice(i + 1).map(turnoPor).find(activo), cd = sig && (M.cliente(sig.clienteId) || {});
-    const resto = [t].concat(M.rec.ids.slice(i + 1).map(turnoPor).filter(activo)).filter(x => M.tieneCoords(M.dirDe(x)) || M.dirDe(x));
-    const dest = resto[resto.length - 1], way = resto.slice(0, -1).slice(0, 9).map(x => { const dd = M.dirDe(x); return M.tieneCoords(dd) && ['verificada', 'manual'].includes(dd.verif) ? `${dd.lat},${dd.lng}` : M.dirBusqueda(dd); }).join('|');
-    const todo = resto.length > 1 ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (origen ? `&origin=${origen.lat},${origen.lng}` : '') + '&destination=' + encodeURIComponent(M.tieneCoords(M.dirDe(dest)) && ['verificada', 'manual'].includes(M.dirDe(dest).verif) ? `${M.dirDe(dest).lat},${M.dirDe(dest).lng}` : M.dirBusqueda(M.dirDe(dest))) + (way ? '&waypoints=' + encodeURIComponent(way) : '') : '';
-    return `<div class="recorrido"><div class="mut">Recorrido · parada ${i + 1} de ${M.rec.ids.length}</div>
+    const sig = resto[1], cd = sig && (M.cliente(sig.clienteId) || {});
+    const punto = x => { const dd = M.dirDe(x) || {}; return M.tieneCoords(dd) && ['verificada', 'manual'].includes(dd.verif) ? `${dd.lat},${dd.lng}` : M.dirBusqueda(dd); };
+    const way = resto.slice(0, -1).slice(0, 9).map(punto).join('|');
+    const todo = resto.length > 1 ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (origen ? `&origin=${origen.lat},${origen.lng}` : '') + '&destination=' + encodeURIComponent(punto(resto[resto.length - 1])) + (way ? '&waypoints=' + encodeURIComponent(way) : '') : '';
+    return `<div class="recorrido"><div class="mut">Recorrido · parada ${hechas + 1} de ${hechas + resto.length}</div>
       <div class="hora">${C.aHora(t.ini)} HS</div><div class="nom">${esc(c.nombre || '')}</div><div>${esc(M.dirTexto(d))}</div>
       ${t.obs || c.obs ? `<div class="nota">${esc([c.obs, t.obs].filter(Boolean).join(' · '))}</div>` : ''}
-      <div class="mut" style="margin-top:6px">${origen ? 'Sale desde tu punto de partida.' : primera ? 'Sale desde donde estés ahora.' : 'Sale desde donde estés ahora (después del servicio anterior).'}</div>
+      <div class="mut" style="margin-top:6px">${origen ? 'Sale desde tu punto de partida.' : 'Sale desde donde estés ahora.'}</div>
       <div class="acciones" style="margin-top:8px"><a class="btn p grande" target="_blank" rel="noopener" href="${esc(gmaps(d, origen))}">Ir con Google Maps</a></div>
       <div class="acciones"><button class="btn" data-act="recCobrar" data-id="${t.id}">Realizado y cobrado</button><button class="btn r" data-act="cancelar" data-id="${t.id}">Cancelar</button></div>
       ${sig ? `<div class="mut" style="margin-top:8px">Después: ${C.aHora(sig.ini)} ${esc(cd.nombre || '')} · ${esc(M.dirTexto(M.dirDe(sig) || {}))}</div>` : '<div class="mut" style="margin-top:8px">Es la última parada.</div>'}
       <div class="acciones" style="margin-top:6px">${todo ? `<a class="btn s" target="_blank" rel="noopener" href="${esc(todo)}">Ver todo lo que falta en un solo mapa</a>` : ''}<button class="btn s" data-act="recFin">Terminar recorrido</button></div></div>`;
   };
-  M.acts.recIniciar = () => { const l = delDia(M.est.fecha); if (!l.length) return M.toast('No hay servicios por hacer.', true); M.rec = { fecha: M.est.fecha, ids: l.map(t => t.id), i: 0 }; M.render(); };
-  M.acts.recSaltar = () => { const i = actual(); M.rec.i = i < 0 ? M.rec.ids.length : i + 1; if (actual() < 0) M.rec.i = 0; M.render(); };
+  M.acts.recIniciar = () => { if (!delDia(M.est.fecha).length) return M.toast('No hay servicios por hacer.', true); M.rec = { fecha: M.est.fecha }; M.render(); };
   M.acts.recFin = () => { M.rec = null; M.render(); };
   M.acts.recCobrar = async b => { await M.acts.cobrado({ id: b.id }); M.render(); };
 
