@@ -25,7 +25,8 @@
     if (M.post[v]) M.post[v]();
     window.scrollTo(0, 0);
   };
-  M.acts.mas = () => M.abrir(`<h3>Más opciones</h3><div class="acciones">${NAV.filter(n => M.acceso(n[0])).map(n => `<a class="btn" href="#${n[0]}" data-act="cerrar">${n[1]}</a>`).join('')}</div>`);
+  M.acts.mas = () => M.abrir(`<h3>Más opciones</h3><div class="acciones">${NAV.filter(n => M.acceso(n[0])).map(n => `<a class="btn" href="#${n[0]}" data-act="cerrar">${n[1]}</a>`).join('')}</div>
+    <div class="sec">Copia de mis datos</div><div class="acciones"><button class="btn p" data-act="enviarCopia">Enviar copia por WhatsApp</button></div><div class="mut">Sirve para pasarle todo lo que cargaste a otra persona. Mandalo solo por un chat privado.</div>`);
   M.acts.cerrar = () => M.cerrar();
 
   // ---------- tarjeta de turno ----------
