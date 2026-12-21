@@ -2,6 +2,7 @@
 (function () {
   const M = window.M, C = M.C, esc = M.esc, I = window.Imp;
   const nz = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  M.bqRango = M.bqRango || 14; // días que mira la búsqueda
   M.bq = M.bq || { texto: '', dir: null, coords: null, zona: '', dias: null, estado: '', verif: '' };
 
   const LUPA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
@@ -10,6 +11,7 @@
     const hoy = M.hoy(), n = M.db.turnos.filter(t => t.fecha === hoy && C.ocupa(t) && t.estado !== 'realizado').length;
     return `<div class="hoy"><div class="mut">Hoy</div><div class="fecha-grande">${M.fechaLarga(hoy)}</div><div class="mut">${n} servicio(s) por hacer · <a href="#agenda">Ver la agenda</a></div></div>
     <div class="lupa"><input id="b-txt" placeholder="Dirección o zona que dice el cliente" value="${esc(M.bq.texto)}" enterkeyhint="search" autocomplete="off"><button class="btn p" data-act="bBuscar" aria-label="Buscar">${LUPA}</button></div>
+    <div class="tabs rango">${[[1, C.fechaInicial() === M.hoy() ? 'Hoy' : 'Mañana'], [7, 'Semana'], [14, '2 semanas'], [30, 'Mes']].map(r => `<button class="${M.bqRango === r[0] ? 'act' : ''}" data-act="bRango" data-n="${r[0]}">${r[1]}</button>`).join('')}</div>
     <div class="mut" style="margin-top:6px">Ej: <i>Alvear 1234</i> · <i>Córdoba 2500, Funes</i> · <i>zona sur</i> · <i>Alvear 1234, zona sur</i></div>
     <div id="b-res">${M.bq.dias ? pintar() : ''}</div><div class="mut" style="margin-top:24px;text-align:center">Versión ${M.VERSION}</div>`;
   };
@@ -58,10 +60,11 @@
     box.innerHTML = pintar(); if (M.bq.coords) mapa();
   };
 
-  const diasLaborables = n => { const cfg = M.db.config, out = []; const desde = C.fechaInicial(); for (let i = 0; out.length < n && i < 60; i++) { const d = C.sumarDias(desde, i); if (cfg.dias.includes(C.diaSemana(d))) out.push(d); } return out; };
+  const diasLaborables = () => { const cfg = M.db.config, out = [], desde = C.fechaInicial(); for (let i = 0; i < M.bqRango; i++) { const d = C.sumarDias(desde, i); if (cfg.dias.includes(C.diaSemana(d))) out.push(d); } return out; };
+  M.acts.bRango = b => { M.bqRango = +b.n; const hay = M.bq.texto && (M.bq.dias || M.bq.coords || M.bq.zona); M.render(); if (hay) M.acts.bBuscar(); };
   async function calcular() {
     const nuevo = M.bq.coords, zona = M.bq.zona, dur = M.durDefault(), usaInicio = M.tieneInicio();
-    return Promise.all(diasLaborables(14).map(async d => {
+    const un = async d => {
       const act = M.activosDe(d).sort((a, b) => a.ini - b.ini);
       const cerca = act.filter(t => { const dd = M.dirDe(t); if (!dd) return false; const calle = nz((M.bq.dir || {}).calle); return (zona && nz(dd.zona) === nz(zona)) || (calle && nz(dd.calle) === calle) || (nuevo && M.tieneCoords(dd) && C.distKm(nuevo, dd) <= 3); });
       let horarios = null, sinCalc = false;
@@ -73,7 +76,10 @@
         sinCalc = !mat && !horarios.length;
       }
       return { fecha: d, cerca, total: act.length, horarios, sinCalc };
-    }));
+    };
+    const dias = diasLaborables(), out = [];
+    for (let k = 0; k < dias.length; k += 4) out.push(...await Promise.all(dias.slice(k, k + 4).map(un)));
+    return out;
   }
 
   // ---- resultados ----
@@ -121,12 +127,12 @@
       ${q.estado ? `<div class="aviso">${esc(q.estado)}</div>` : ''}
       ${q.dir ? `<div class="acciones" style="margin-top:6px"><a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(Object.assign({}, q.dir, q.coords ? { lat: q.coords.lat, lng: q.coords.lng, verif: q.verif === 'verificada' ? 'verificada' : '' } : {})).replace('/dir/?api=1&destination=', '/search/?api=1&query='))}">Ver en Google Maps</a></div>` : ''}</div>`;
     if (q.coords) h += '<div id="b-mapa" class="mapa" hidden></div>';
-    const pend = sinUbicar(), tot = M.db.turnos.filter(t => C.ocupa(t) && t.estado !== 'realizado' && t.fecha >= M.hoy() && t.fecha <= C.sumarDias(M.hoy(), 14)).length;
-    if (q.dias && q.dias.length) h += `<div class="mut" style="margin:8px 0">Revisé ${tot} servicio(s) de las próximas 2 semanas${q.zona ? ` · zona detectada: <b>${esc(q.zona)}</b>` : ' · no pude detectar la zona de esta dirección'}.</div>`;
+    const pend = sinUbicar(), tot = M.db.turnos.filter(t => C.ocupa(t) && t.estado !== 'realizado' && t.fecha >= C.fechaInicial() && t.fecha <= C.sumarDias(C.fechaInicial(), M.bqRango - 1)).length;
+    if (q.dias && q.dias.length) h += `<div class="mut" style="margin:8px 0">Revisé ${tot} servicio(s) ${M.bqRango === 1 ? 'de ese día' : M.bqRango === 7 ? 'de la semana' : M.bqRango === 30 ? 'del mes' : 'de las próximas 2 semanas'}${q.zona ? ` · zona detectada: <b>${esc(q.zona)}</b>` : ' · no pude detectar la zona de esta dirección'}.</div>`;
     if (pend.length) h += `<div class="aviso">${pend.length} dirección(es) de los próximos servicios todavía no están ubicadas en el mapa, así que no puedo compararlas con la que buscaste. <button class="btn s p" data-act="bUbicar">Ubicarlas ahora</button><div id="b-ubic" class="mut"></div></div>`;
     if (!ds.length) return h;
     const zona = ds.filter(d => d.cerca.length), otros = ds.filter(d => !zona.includes(d) && (d.horarios == null || d.horarios.length));
-    h += `<div class="sec">Días con servicios en la zona</div>` + (zona.length ? zona.map(cardDia).join('') : '<div class="aviso">Ningún día de las próximas 2 semanas tiene servicios en esa zona. Podés elegir uno de los días libres de abajo.</div>');
+    h += `<div class="sec">Días con servicios en la zona</div>` + (zona.length ? zona.map(cardDia).join('') : '<div class="aviso">Ningún día del período elegido tiene servicios en esa zona. Podés elegir uno de los días libres de abajo.</div>');
     if (otros.length) h += `<details ${zona.length ? '' : 'open'}><summary class="sec">Otros días con lugar (${otros.length})</summary>${otros.map(cardDia).join('')}</details>`;
     return h;
   }
@@ -137,7 +143,7 @@
     M.dibujarMapa('b-mapa', { pins, nuevo: q.coords, zonas: true });
   }
   const sinUbicar = () => {
-    const hoy = M.hoy(), lim = C.sumarDias(hoy, 14), vistos = new Set(), l = [];
+    const hoy = C.fechaInicial(), lim = C.sumarDias(hoy, M.bqRango - 1), vistos = new Set(), l = [];
     M.db.turnos.forEach(t => { if (!C.ocupa(t) || t.estado === 'realizado' || t.fecha < hoy || t.fecha > lim) return; const d = M.dirDe(t); if (d && !vistos.has(d.id) && !M.tieneCoords(d) && !d.noEncontrada && (d.textoOrig || (d.calle && d.altura))) { vistos.add(d.id); l.push(d); } });
     return l;
   };

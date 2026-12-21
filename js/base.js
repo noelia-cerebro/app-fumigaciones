@@ -87,7 +87,7 @@
     finally { clearTimeout(to); }
   }
   // Localiza una dirección. verif = 'verificada' solo si el proveedor encontró la altura exacta.
-  M.VERSION = 'v9-20261222';
+  M.VERSION = 'v10-20261222';
   M.CENTRO = { lat: -32.9468, lng: -60.6393 }; M.MAX_KM = 60; // las direcciones son del Gran Rosario: un resultado a más de 60 km se descarta
   const lejos = r => r && C.distKm(r, M.CENTRO) > M.MAX_KM;
   async function nominatim(calle, d) {
