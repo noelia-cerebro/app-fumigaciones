@@ -131,3 +131,14 @@ a.btn.p{color:#000}
 .mini.mensual{background:#1a1426}
 details{margin:8px 0}
 summary{cursor:pointer;padding:6px 0}
+
+/* pantalla de búsqueda */
+.lupa{display:flex;gap:8px;margin-top:6px}
+.lupa input{font-size:1.15rem;min-height:52px;border-radius:14px;border-color:var(--verde)}
+.lupa .btn{min-width:56px;min-height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.resumen{margin:14px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#0d0d0d;border:1px solid var(--verde);color:var(--verde);border-radius:20px;padding:9px 14px;font-weight:700;cursor:pointer;min-height:40px}
+.chip:hover{background:var(--verde);color:#000}
+.chip.mas{border-color:var(--g3);color:var(--g3)}
+.tarjeta.dia .cabecera-dia b{text-transform:capitalize}

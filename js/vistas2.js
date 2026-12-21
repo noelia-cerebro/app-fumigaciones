@@ -225,8 +225,8 @@
     asegurarDir(c, f); M.log('Cliente guardado sin turno', c.nombre); M.guardar();
     M.ag = { coords: null, sel: null, clienteId: null, recs: null, pre: null }; M.toast('Cliente guardado. Completá lo que falte desde su ficha.'); M.ir('clientes'); M.acts.ficha({ id: c.id });
   };
-  M.acts.guardar = async b => {
-    const f = leer(), confirmar = b.c === '1';
+  M.acts.guardar = b => M.guardarTurno(leer(), b.c === '1');
+  M.guardarTurno = async (f, confirmar) => {
     const err = m => { M.toast(m, true); };
     if (!f.nombre) return err('Falta el nombre del cliente.');
     if (!f.fsel || !f.hsel) return err('Elegí fecha y hora del turno.');
