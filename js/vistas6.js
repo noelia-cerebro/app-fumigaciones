@@ -172,7 +172,7 @@
       ${t.obs || c.obs ? `<div class="nota">${esc([c.obs, t.obs].filter(Boolean).join(' · '))}</div>` : ''}
       <div class="mut" style="margin-top:6px">${origen ? 'Sale desde tu punto de partida.' : primera ? 'Sale desde donde estés ahora.' : 'Sale desde donde estés ahora (después del servicio anterior).'}</div>
       <div class="acciones" style="margin-top:8px"><a class="btn p grande" target="_blank" rel="noopener" href="${esc(gmaps(d, origen))}">Ir con Google Maps</a></div>
-      <div class="acciones"><button class="btn" data-act="recCobrar" data-id="${t.id}">Realizado y cobrado</button><button class="btn r" data-act="cancelar" data-id="${t.id}">Cancelar</button><button class="btn" data-act="recSaltar">Saltar</button></div>
+      <div class="acciones"><button class="btn" data-act="recCobrar" data-id="${t.id}">Realizado y cobrado</button><button class="btn r" data-act="cancelar" data-id="${t.id}">Cancelar</button></div>
       ${sig ? `<div class="mut" style="margin-top:8px">Después: ${C.aHora(sig.ini)} ${esc(cd.nombre || '')} · ${esc(M.dirTexto(M.dirDe(sig) || {}))}</div>` : '<div class="mut" style="margin-top:8px">Es la última parada.</div>'}
       <div class="acciones" style="margin-top:6px">${todo ? `<a class="btn s" target="_blank" rel="noopener" href="${esc(todo)}">Ver todo lo que falta en un solo mapa</a>` : ''}<button class="btn s" data-act="recFin">Terminar recorrido</button></div></div>`;
   };
