@@ -5,7 +5,7 @@
   M.est = { fecha: C.fechaInicial(), modo: 'dia', filtros: { zona: '', localidad: '', empleado: '', estado: '' }, busqCliente: '', mapaFecha: null };
   M.est.mapaFecha = M.est.fecha;
 
-  const NAV = [['buscar', 'Buscar turno'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['mapa', 'Mapa'], ['cobros', 'Cobros'], ['recurrentes', 'Servicios recurrentes'], ['empleados', 'Empleados'], ['agendar', 'Formulario completo'], ['configuracion', 'Configuración']];
+  const NAV = [['buscar', 'Buscar turno'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['mapa', 'Mapa'], ['cancelados', 'Cancelados'], ['cobros', 'Cobros'], ['recurrentes', 'Servicios recurrentes'], ['empleados', 'Empleados'], ['agendar', 'Formulario completo'], ['configuracion', 'Configuración']];
   // El administrador puede todo. El empleado solo ve la agenda y el mapa.
   M.acceso = v => M.esAdmin() || ['agenda', 'mapa'].includes(v);
   M.vista = () => { const v = location.hash.slice(1); return NAV.some(n => n[0] === v) && M.acceso(v) ? v : (M.esAdmin() ? 'buscar' : 'agenda'); };
@@ -85,6 +85,7 @@
     return `<h2>Agenda</h2>
       <div class="acciones" style="justify-content:center"><button class="btn s" data-act="agMover" data-n="-1">‹</button><input type="date" id="ag-fecha" value="${f}" style="width:auto" aria-label="Fecha"><button class="btn s" data-act="agMover" data-n="1">›</button><button class="btn s" data-act="agHoy">Hoy</button></div>
       <div class="fecha-grande" style="color:var(--verde);text-align:center;margin-top:8px">${M.fechaLarga(f)}</div>
+      ${M.panelRecorrido(f)}
       <div class="tabs">${[['faltan', 'Por hacer', nF], ['hechos', 'Realizados', nH]].map(x => `<button class="${e.lista === x[0] ? 'act' : ''}" data-act="agLista" data-l="${x[0]}">${x[1]} (${x[2]})</button>`).join('')}</div>`
       + (l.map(t => M.cardTurno(t)).join('') || `<div class="tarjeta mut">${e.lista === 'faltan' ? 'No hay servicios por hacer en esta fecha.' : 'Todavía no hay servicios realizados en esta fecha.'}</div>`);
   };

@@ -84,7 +84,7 @@
 
   // ================= ARRANQUE =================
   // Lo único que puede hacer un empleado: cobrar, cancelar, moverse por la agenda y usar el mapa. Nada de modificar.
-  const EMPLEADO_ACTS = ['cobrado', 'cancelar', 'cerrar', 'si', 'no', 'agMover', 'agHoy', 'agModo', 'agDia', 'agLista', 'volverAdmin'];
+  const EMPLEADO_ACTS = ['cobrado', 'cancelar', 'cerrar', 'si', 'no', 'agMover', 'agHoy', 'agModo', 'agDia', 'agLista', 'volverAdmin', 'recIniciar', 'recSaltar', 'recFin', 'recCobrar'];
   const FORMS_EMPLEADO = ['cancelar'];
   document.addEventListener('click', e => {
     if (e.target.id === 'modal') return M.cerrar();

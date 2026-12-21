@@ -150,3 +150,6 @@ summary{cursor:pointer;padding:6px 0}
 .tl.bloq{opacity:.6}
 .tl .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .tag.ok{background:var(--verde);color:#000;font-weight:700}
+.btn.grande{min-height:52px;font-size:1.1rem;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;margin:8px 0}
+.recorrido{background:#0d1f05;border:2px solid var(--verde);border-radius:14px;padding:14px;margin:12px 0}
+.recorrido .nom{font-family:var(--display);font-size:1.5rem}
