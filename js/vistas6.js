@@ -10,7 +10,7 @@
     const hoy = M.hoy(), n = M.db.turnos.filter(t => t.fecha === hoy && C.ocupa(t) && t.estado !== 'realizado').length;
     return `<div class="hoy"><div class="mut">Hoy</div><div class="fecha-grande">${M.fechaLarga(hoy)}</div><div class="mut">${n} servicio(s) por hacer · <a href="#agenda">Ver la agenda</a></div></div>
     <div class="lupa"><input id="b-txt" placeholder="Dirección o zona que dice el cliente" value="${esc(M.bq.texto)}" enterkeyhint="search" autocomplete="off"><button class="btn p" data-act="bBuscar" aria-label="Buscar">${LUPA}</button></div>
-    <div class="mut" style="margin-top:6px">Ej: <i>Alvear 1234</i> · <i>Córdoba 2500, Funes</i> · <i>zona sur</i></div>
+    <div class="mut" style="margin-top:6px">Ej: <i>Alvear 1234</i> · <i>Córdoba 2500, Funes</i> · <i>zona sur</i> · <i>Alvear 1234, zona sur</i></div>
     <div id="b-res">${M.bq.dias ? pintar() : ''}</div><div class="mut" style="margin-top:24px;text-align:center">Versión ${M.VERSION}</div>`;
   };
   M.post.buscar = () => {
@@ -23,13 +23,20 @@
   // ---- interpreta lo que escribió ----
   function interpretar(txt) {
     const cfg = M.db.config, partes = txt.split(','), P = I.parseDireccion(partes[0].trim());
-    const loc = (partes[1] || '').trim() || cfg.localidades[0];
-    if (P.altura) return { tipo: 'dir', dir: { calle: P.calle, altura: P.altura, torre: P.torre, piso: P.piso, depto: P.depto, ref: P.ref, barrio: '', zona: '', localidad: loc, provincia: cfg.provincia } };
+    let loc = (partes[1] || '').trim() || cfg.localidades[0], zonaHint = '';
+    const q2 = nz(loc.replace(/^zona\s+/i, '')), z2 = M.zonasConocidas().find(x => nz(x) === q2);
+    if (/^zona\s+/i.test(loc) || z2) { zonaHint = z2 || loc.replace(/^zona\s+/i, '').trim(); loc = cfg.localidades[0]; }
+    if (P.altura) return { tipo: 'dir', zonaHint, dir: { calle: P.calle, altura: P.altura, torre: P.torre, piso: P.piso, depto: P.depto, ref: P.ref, barrio: '', zona: '', localidad: loc, provincia: cfg.provincia } };
     const q = nz(txt.replace(/^zona\s+/i, '')), z = M.zonasConocidas().find(x => nz(x) === q) || M.zonasConocidas().find(x => nz(x).includes(q) && q.length >= 3);
     if (z) return { tipo: 'zona', zona: z };
     return { tipo: 'dir', dir: { calle: P.calle, altura: '', torre: '', piso: '', depto: '', ref: '', barrio: '', zona: '', localidad: loc, provincia: cfg.provincia } };
   }
 
+  // Si todavía no hay "círculo" de zona, usa la zona del cliente ya ubicado más cercano (hasta 2,5 km).
+  function zonaCercana(p) {
+    let mejor = null; M.db.clientes.forEach(c => c.dirs.forEach(d => { if (d.zona && M.tieneCoords(d)) { const k = C.distKm(p, d); if (k <= 2.5 && (!mejor || k < mejor.k)) mejor = { k, z: d.zona }; } }));
+    return mejor ? mejor.z : '';
+  }
   // ---- la búsqueda ----
   M.acts.bBuscar = async () => {
     const txt = (M.$('#b-txt').value || '').trim(), box = M.$('#b-res');
@@ -39,10 +46,10 @@
     const r = interpretar(txt);
     if (r.tipo === 'zona') M.bq.zona = r.zona;
     else {
-      M.bq.dir = r.dir;
+      M.bq.dir = r.dir; M.bq.zona = r.zonaHint || '';
       try {
         const loc = await M.localizar(r.dir);
-        if (loc) { M.bq.coords = { lat: loc.lat, lng: loc.lng }; M.bq.verif = loc.verif; const zp = M.zonaProbable(M.bq.coords); M.bq.zona = zp ? zp.z.zona : ''; }
+        if (loc) { M.bq.coords = { lat: loc.lat, lng: loc.lng }; M.bq.verif = loc.verif; const zp = M.zonaProbable(M.bq.coords); M.bq.zona = r.zonaHint || (zp ? zp.z.zona : zonaCercana(M.bq.coords)); }
         else M.bq.estado = 'No encontré esa dirección en el mapa. Revisá cómo está escrita o probá con la zona (ej: "zona sur").';
       } catch (e) { M.bq.estado = 'El servicio de direcciones no responde ahora. Probá de nuevo en un rato, o buscá por zona.'; }
     }
@@ -56,7 +63,7 @@
     const nuevo = M.bq.coords, zona = M.bq.zona, dur = M.durDefault(), usaInicio = M.tieneInicio();
     return Promise.all(diasLaborables(14).map(async d => {
       const act = M.activosDe(d).sort((a, b) => a.ini - b.ini);
-      const cerca = act.filter(t => { const dd = M.dirDe(t); if (!dd) return false; return (zona && nz(dd.zona) === nz(zona)) || (nuevo && M.tieneCoords(dd) && C.distKm(nuevo, dd) <= 3); });
+      const cerca = act.filter(t => { const dd = M.dirDe(t); if (!dd) return false; const calle = nz((M.bq.dir || {}).calle); return (zona && nz(dd.zona) === nz(zona)) || (calle && nz(dd.calle) === calle) || (nuevo && M.tieneCoords(dd) && C.distKm(nuevo, dd) <= 3); });
       let horarios = null, sinCalc = false;
       if (nuevo) {
         const puntos = M.puntosDe(act, nuevo, usaInicio), mat = await M.matriz(puntos), trasl = M.armarTrasl(puntos, mat);
@@ -114,6 +121,9 @@
       ${q.estado ? `<div class="aviso">${esc(q.estado)}</div>` : ''}
       ${q.dir ? `<div class="acciones" style="margin-top:6px"><a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(Object.assign({}, q.dir, q.coords ? { lat: q.coords.lat, lng: q.coords.lng, verif: q.verif === 'verificada' ? 'verificada' : '' } : {})).replace('/dir/?api=1&destination=', '/search/?api=1&query='))}">Ver en Google Maps</a></div>` : ''}</div>`;
     if (q.coords) h += '<div id="b-mapa" class="mapa" hidden></div>';
+    const pend = sinUbicar(), tot = M.db.turnos.filter(t => C.ocupa(t) && t.estado !== 'realizado' && t.fecha >= M.hoy() && t.fecha <= C.sumarDias(M.hoy(), 14)).length;
+    if (q.dias && q.dias.length) h += `<div class="mut" style="margin:8px 0">Revisé ${tot} servicio(s) de las próximas 2 semanas${q.zona ? ` · zona detectada: <b>${esc(q.zona)}</b>` : ' · no pude detectar la zona de esta dirección'}.</div>`;
+    if (pend.length) h += `<div class="aviso">${pend.length} dirección(es) de los próximos servicios todavía no están ubicadas en el mapa, así que no puedo compararlas con la que buscaste. <button class="btn s p" data-act="bUbicar">Ubicarlas ahora</button><div id="b-ubic" class="mut"></div></div>`;
     if (!ds.length) return h;
     const zona = ds.filter(d => d.cerca.length), otros = ds.filter(d => !zona.includes(d) && (d.horarios == null || d.horarios.length));
     h += `<div class="sec">Días con servicios en la zona</div>` + (zona.length ? zona.map(cardDia).join('') : '<div class="aviso">Ningún día de las próximas 2 semanas tiene servicios en esa zona. Podés elegir uno de los días libres de abajo.</div>');
@@ -126,6 +136,12 @@
     (q.dias || []).forEach(d => d.cerca.forEach(t => { const dd = M.dirDe(t); if (M.tieneCoords(dd)) pins.push({ lat: dd.lat, lng: dd.lng, n: n++, estado: t.estado, txt: `${M.fechaCorta(d.fecha)} ${C.aHora(t.ini)} ${esc((M.cliente(t.clienteId) || {}).nombre || '')}` }); }));
     M.dibujarMapa('b-mapa', { pins, nuevo: q.coords, zonas: true });
   }
+  const sinUbicar = () => {
+    const hoy = M.hoy(), lim = C.sumarDias(hoy, 14), vistos = new Set(), l = [];
+    M.db.turnos.forEach(t => { if (!C.ocupa(t) || t.estado === 'realizado' || t.fecha < hoy || t.fecha > lim) return; const d = M.dirDe(t); if (d && !vistos.has(d.id) && !M.tieneCoords(d) && !d.noEncontrada && (d.textoOrig || (d.calle && d.altura))) { vistos.add(d.id); l.push(d); } });
+    return l;
+  };
+  M.acts.bUbicar = () => M.localizarLote(sinUbicar(), 'b-ubic', () => M.acts.bBuscar());
   M.acts.bMasHoras = b => {
     const d = (M.bq.dias || []).find(x => x.fecha === b.f); if (!d) return;
     M.abrir(`<h3>${M.fechaLarga(d.fecha)}</h3><div class="mut">Horarios con lugar, tocá uno para agendar.</div><div class="chips">${d.horarios.map(T => `<button class="chip" data-act="bReservar" data-f="${d.fecha}" data-t="${T}">${C.aHora(T)}</button>`).join('')}</div><div class="fila" style="margin-top:12px"><button class="btn fijo" data-act="cerrar">Cerrar</button></div>`);
