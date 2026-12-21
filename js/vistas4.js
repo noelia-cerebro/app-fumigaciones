@@ -33,10 +33,10 @@
     <form data-form="plantillas" class="tarjeta">${Object.keys(M.NOMBRES_PLANTILLA).map(k => `<label>${M.NOMBRES_PLANTILLA[k]}<textarea name="${k}">${esc(c.plantillas[k])}</textarea></label>`).join('')}<button class="btn p" style="margin-top:8px">Guardar mensajes</button></form>
     <div class="sec">Importar planilla</div><div class="mut">Descargá tu planilla de Google Sheets como Excel (Archivo → Descargar → .xlsx) y elegí el archivo. Lee todas las hojas y te muestra un resumen antes de importar.</div><div class="acciones" style="margin:8px 0"><label class="btn" style="flex-direction:row">Importar planilla (Excel o CSV)<input type="file" id="imp-xlsx" accept=".xlsx,.xls,.csv" style="display:none"></label><button class="btn" data-act="localizarTodo">Localizar direcciones pendientes</button><button class="btn r" data-act="deshacerImport">Deshacer última importación</button></div><div id="loc-prog" class="mut"></div>
     <div class="sec">Datos</div>
-    <div class="acciones"><button class="btn" data-act="exportar">Descargar copia de seguridad</button><label class="btn" style="flex-direction:row">Cargar copia<input type="file" id="imp" accept=".json" style="display:none"></label><button class="btn" data-act="cargarDemo">Cargar datos de demostración</button><button class="btn r" data-act="borrarDemo">Borrar datos de demostración</button><button class="btn r" data-act="borrarTodo">Borrar todo</button></div>
+    <div class="acciones"><button class="btn p" data-act="enviarCopia">Enviar copia por WhatsApp</button><button class="btn" data-act="exportar">Descargar copia de seguridad</button><label class="btn" style="flex-direction:row">Cargar copia<input type="file" id="imp" accept=".json" style="display:none"></label><button class="btn" data-act="cargarDemo">Cargar datos de demostración</button><button class="btn r" data-act="borrarDemo">Borrar datos de demostración</button><button class="btn r" data-act="borrarTodo">Borrar todo</button></div>
     <div class="mut" style="margin-top:6px">Los datos de demostración llevan la etiqueta DEMO y se borran sin tocar los reales.</div>`;
   };
-  M.post.configuracion = () => { const i = M.$('#imp'); if (i) i.onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const d = JSON.parse(t); if (!d.config || !d.clientes) throw 0; M.reemplazarDb(d); M.render(); M.toast('Copia cargada.'); } catch (x) { M.toast('El archivo no es una copia válida.', true); } }); }; };
+  M.post.configuracion = () => { const i = M.$('#imp'); if (i) i.onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(async t => { try { const d = JSON.parse(t); if (!d.config || !d.clientes) throw 0; if (!(await M.confirmar(`Esta copia trae ${d.clientes.length} clientes y ${(d.turnos || []).length} turnos. <b>Reemplaza todo lo que hay hoy en este celu.</b> ¿Cargarla?`, 'Cargar copia'))) { e.target.value = ''; return; } M.reemplazarDb(d); M.render(); M.toast('Copia cargada.'); } catch (x) { M.toast('El archivo no es una copia válida.', true); } }); }; };
   M.forms.config = async fd => {
     const c = M.db.config, dias = [0, 1, 2, 3, 4, 5, 6].filter(k => fd.has('d' + k)), dur = +fd.get('dur');
     if (dur < 20 || dur > 30) return M.toast('La duración debe estar entre 20 y 30 minutos.', true);
@@ -53,6 +53,14 @@
   M.forms.tarifa = fd => { M.db.tarifas.push({ servicio: fd.get('servicio'), inmueble: fd.get('inmueble'), tipoCliente: fd.get('tipoCliente'), zona: fd.get('zona'), localidad: fd.get('localidad'), efectivo: +fd.get('efectivo'), transferencia: +fd.get('transferencia') || 0 }); M.guardar(); M.render(); };
   M.acts.quitarTarifa = b => { M.db.tarifas.splice(+b.k, 1); M.guardar(); M.render(); };
   M.forms.plantillas = fd => { Object.keys(M.NOMBRES_PLANTILLA).forEach(k => { M.db.config.plantillas[k] = fd.get(k); }); M.guardar(); M.toast('Mensajes guardados.'); };
+  // Manda la copia por WhatsApp (u otra app) como archivo, sin pasar por ningún servidor.
+  M.acts.enviarCopia = async () => {
+    const archivo = new File([JSON.stringify(M.db)], 'mobal-copia-' + M.hoy() + '.json', { type: 'application/json' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) { await navigator.share({ files: [archivo], title: 'Copia MOBAL' }); return M.toast('Listo. Mandalo por un chat privado.'); }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    M.toast('Este navegador no puede enviar archivos. Se descarga la copia: mandala a mano.', true); M.acts.exportar();
+  };
   M.acts.exportar = async () => {
     const json = JSON.stringify(M.db);
     try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = 'mobal-copia-' + M.hoy() + '.json'; a.click(); } catch (e) { }
