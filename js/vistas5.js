@@ -75,6 +75,9 @@
   };
   const planDe = (rows, base) => I.construir(rows, base, M.db.config, M.uid, M.durDefault(), C.aMin(M.db.config.ini));
   M.vistaPrevia = (lect, nombreArchivo, silencioso) => {
+    // Solo se cargan los turnos de hoy en adelante: lo anterior ya pasó y puede haberse reprogramado o cambiado.
+    const hoy = M.hoy(), antes = lect.rows.filter(r => r.fecha < hoy).length;
+    if (!silencioso) lect = Object.assign({}, lect, { rows: lect.rows.filter(r => r.fecha >= hoy) });
     const clon = { clientes: JSON.parse(JSON.stringify(M.db.clientes)), turnos: M.db.turnos };
     const plan = planDe(lect.rows, clon), av = plan.av;
     M._imp = { rows: lect.rows, archivo: nombreArchivo };
@@ -83,6 +86,7 @@
     M.abrir(`<h3>Importar “${esc(nombreArchivo)}”</h3>
       <div class="mut">Hojas leídas: ${lect.hojasLeidas.map(h => esc(h.nombre) + ' (' + h.filas + ')').join(', ') || 'ninguna'}</div>
       <div class="tiles" style="margin:10px 0"><div class="tile"><b>${plan.turnos.length}</b><span>Turnos a importar</span></div><div class="tile"><b>${plan.clientes.length}</b><span>Clientes nuevos</span></div><div class="tile"><b>${plan.cobros.length}</b><span>Cobros</span></div></div>
+      ${!silencioso ? `<div class="aviso bien">Se cargan solo los turnos de <b>hoy (${M.fechaCorta(hoy)}) en adelante</b>. ${antes} turno(s) anteriores a hoy no se importan.</div>` : ''}
       ${fechas.length ? `<div class="mut">Fechas: ${M.fechaCorta(fechas[0])} a ${M.fechaCorta(fechas[fechas.length - 1])}</div>` : ''}
       <div class="aviso">Cada turno se guarda con el estado que dice la planilla (CONFIRMADO, COBRADO, CANCELADO…). Si una hoja no tiene columna ESTADO, queda como <b>pendiente</b>: no marco nada como realizado por mi cuenta.</div>
       ${lect.rows.filter(r => r.dudosa).length ? `<div class="aviso">${lect.rows.filter(r => r.dudosa).length} fecha(s) caen en otro mes u otro año que el de su hoja (¿error de tipeo?). Se importan igual con la nota “Revisar la fecha”: ${lect.rows.filter(r => r.dudosa).slice(0, 6).map(r => esc(r.hoja.split(' ')[0]) + ' fila ' + r.fila + ' (' + r.fecha.split('-').reverse().join('/') + ')').join(', ')}${lect.rows.filter(r => r.dudosa).length > 6 ? '…' : ''}.</div>` : ''}
