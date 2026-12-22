@@ -200,7 +200,7 @@
   };
   M.acts.recIniciar = () => { if (!delDia(M.est.fecha).length) return M.toast('No hay servicios por hacer.', true); M.rec = { fecha: M.est.fecha }; M.render(); };
   M.acts.recFin = () => { M.rec = null; M.render(); };
-  M.acts.recCobrar = async b => { await M.acts.cobrado({ id: b.id }); M.render(); };
+  M.acts.recCobrar = b => M.acts.cobrado({ id: b.id });
 
   // ================= CANCELADOS (aparte, fuera de la lista del día) =================
   M.vistas.cancelados = () => {

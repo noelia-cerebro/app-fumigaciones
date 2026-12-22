@@ -258,7 +258,7 @@
   const hist = (t, txt) => { (t.historial = t.historial || []).push({ cuando: new Date().toISOString(), por: M.quien(), cambio: txt }); };
 
   // Marca el servicio como realizado y registra el cobro solo (por el saldo del valor cargado). Lo hace una persona al tocar el botón: la app nunca lo marca sola.
-  function marcarRealizado(t) {
+  function marcarRealizado(t, nota) {
     const antes = t.estado; t.estado = 'realizado'; t.finalizado = new Date().toISOString();
     const saldo = M.saldo(t); let msg = 'Marcado como realizado.';
     if (saldo > 0) {
@@ -266,14 +266,25 @@
       M.db.cobros.push({ id: M.uid(), turnoId: t.id, clienteId: t.clienteId, monto: saldo, medio, fecha: M.hoy(), obs: 'Cobro automático al marcar realizado', auto: true, por: M.quien(), cuando: new Date().toISOString(), demo: t.demo });
       msg = `Realizado y cobrado: ${M.money(saldo)} (${medio}).`;
     } else if (!(t.valor > 0)) msg = 'Realizado. No tiene valor cargado, así que no se registró ningún cobro.';
-    hist(t, `Estado: ${M.ESTADOS[antes]} → Realizado` + (saldo > 0 ? ' (cobro automático)' : '')); M.log('Servicio realizado', `${(M.cliente(t.clienteId) || {}).nombre}: ${antes} → realizado`);
+    const c = M.cliente(t.clienteId);
+    if (nota) { // la nota queda en el servicio y también en las notas de la ficha del cliente
+      t.notaServicio = nota;
+      if (c) (c.notas = c.notas || []).push({ id: M.uid(), texto: `Servicio del ${M.fechaCorta(t.fecha)}: ${nota}`, cuando: new Date().toISOString(), por: M.quien() });
+    }
+    hist(t, `Estado: ${M.ESTADOS[antes]} → Realizado` + (saldo > 0 ? ' (cobro automático)' : '') + (nota ? ' · con nota' : '')); M.log('Servicio realizado', `${(c || {}).nombre}: ${antes} → realizado`);
     M.guardar(); M.render(); M.toast(msg);
   }
-  M.acts.cobrado = async b => {
+  M.acts.cobrado = b => {
     const t = turno(b.id); if (!t || t.estado === 'realizado') return;
     const s = M.saldo(t), c = M.cliente(t.clienteId) || {};
-    const txt = s > 0 ? `¿Marcar a <b>${esc(c.nombre)}</b> como realizado y cobrado <b>${M.money(s)}</b>?` : `¿Marcar a <b>${esc(c.nombre)}</b> como realizado? (No tiene valor cargado: no se registra cobro.)`;
-    if (await M.confirmar(txt, 'Sí, cobrado')) marcarRealizado(t);
+    const txt = s > 0 ? `Marcar a <b>${esc(c.nombre)}</b> como realizado y cobrado <b>${M.money(s)}</b>.` : `Marcar a <b>${esc(c.nombre)}</b> como realizado. (No tiene valor cargado: no se registra cobro.)`;
+    M.abrir(`<h3>Servicio realizado</h3><p>${txt}</p>
+      <label>Notas del servicio (opcional)<textarea id="cb-nota" placeholder="Aclaraciones u observaciones sobre lo que se hizo" style="min-height:110px"></textarea></label>
+      <div class="fila" style="margin-top:12px"><button class="btn fijo" data-act="cerrar">Volver</button><button class="btn p fijo" data-act="cobradoOk" data-id="${t.id}">Sí, cobrado</button></div>`);
+  };
+  M.acts.cobradoOk = b => {
+    const t = turno(b.id); if (!t || t.estado === 'realizado') return M.cerrar();
+    const nota = ((M.$('#cb-nota') || {}).value || '').trim(); M.cerrar(); marcarRealizado(t, nota);
   };
   M.chg.estado = s => {
     const t = turno(s.dataset.id); if (!t) return; M.cerrar();

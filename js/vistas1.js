@@ -34,7 +34,7 @@
   M.cardTurno = t => {
     const c = M.cliente(t.clienteId) || { nombre: '(cliente borrado)', tel: '' }, d = M.dirDe(t) || {}, adm = M.esAdmin();
     const mensual = M.esMensual(t), hecho = t.estado === 'realizado', canc = t.estado === 'cancelado';
-    const nota = [c.obs && 'Cliente: ' + c.obs, t.obs && 'Turno: ' + t.obs].filter(Boolean).join(' · ');
+    const nota = [c.obs && 'Cliente: ' + c.obs, t.obs && 'Turno: ' + t.obs, t.notaServicio && 'Servicio realizado: ' + t.notaServicio].filter(Boolean).join(' · ');
     const zona = [d.zona || d.barrio, d.localidad].filter(Boolean).join(' · ');
     const det = [t.plaga, t.dur ? t.dur + ' min' : '', t.valor ? M.money(t.valor) : ''].filter(Boolean).join(' · ');
     return `<article class="turno t-${t.estado}${mensual ? ' mensual' : ''}">
