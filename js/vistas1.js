@@ -46,6 +46,7 @@
       <div class="acciones">
         ${!hecho && !canc ? `<button class="btn p" data-act="cobrado" data-id="${t.id}">Cobrado</button><button class="btn r" data-act="cancelar" data-id="${t.id}">Cancelar</button>` : ''}
         ${hecho ? `<span class="tag">Cobrado ${M.money(C.cobrado(t.id, M.db.cobros))}</span>` : ''}
+        ${hecho && adm ? `<button class="btn s" data-act="deshacer" data-id="${t.id}">Deshacer</button>` : ''}
         <a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d))}">Cómo llegar</a>
         ${c.tel ? `<a class="btn s" href="tel:${esc(c.tel)}">Llamar</a>` : ''}
         ${adm ? `<button class="btn s" data-act="masTurno" data-id="${t.id}">Más</button>` : ''}

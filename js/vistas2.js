@@ -269,7 +269,7 @@
     const c = M.cliente(t.clienteId);
     if (nota) { // la nota queda en el servicio y también en las notas de la ficha del cliente
       t.notaServicio = nota;
-      if (c) (c.notas = c.notas || []).push({ id: M.uid(), texto: `Servicio del ${M.fechaCorta(t.fecha)}: ${nota}`, cuando: new Date().toISOString(), por: M.quien() });
+      if (c) { t.notaId = M.uid(); (c.notas = c.notas || []).push({ id: t.notaId, texto: `Servicio del ${M.fechaCorta(t.fecha)}: ${nota}`, cuando: new Date().toISOString(), por: M.quien() }); }
     }
     hist(t, `Estado: ${M.ESTADOS[antes]} → Realizado` + (saldo > 0 ? ' (cobro automático)' : '') + (nota ? ' · con nota' : '')); M.log('Servicio realizado', `${(c || {}).nombre}: ${antes} → realizado`);
     M.guardar(); M.render(); M.toast(msg);
@@ -281,6 +281,15 @@
     M.abrir(`<h3>Servicio realizado</h3><p>${txt}</p>
       <label>Notas del servicio (opcional)<textarea id="cb-nota" placeholder="Aclaraciones u observaciones sobre lo que se hizo" style="min-height:110px"></textarea></label>
       <div class="fila" style="margin-top:12px"><button class="btn fijo" data-act="cerrar">Volver</button><button class="btn p fijo" data-act="cobradoOk" data-id="${t.id}">Sí, cobrado</button></div>`);
+  };
+  // Deshace un "realizado" (por ejemplo, si se tocó por error o para probar): vuelve a Por hacer y anula el cobro automático. El cobro anulado queda en el historial.
+  M.acts.deshacer = async b => {
+    const t = turno(b.id); if (!t || t.estado !== 'realizado') return;
+    if (!(await M.confirmar('¿Volver este servicio a <b>Por hacer</b>? Se anula el cobro que se registró solo y se saca la nota del servicio.', 'Sí, deshacer'))) return;
+    M.db.cobros.filter(c => c.turnoId === t.id && c.auto && !c.anulado).forEach(c => { c.anulado = { motivo: 'Se deshizo el realizado', por: M.quien(), cuando: new Date().toISOString() }; });
+    const c = M.cliente(t.clienteId); if (c && t.notaId) c.notas = (c.notas || []).filter(n => n.id !== t.notaId);
+    t.estado = 'pendiente'; t.finalizado = null; t.notaServicio = ''; t.notaId = null;
+    hist(t, 'Realizado deshecho: vuelve a pendiente'); M.log('Realizado deshecho', (c || {}).nombre); M.guardar(); M.est.lista = 'faltan'; M.render(); M.toast('Listo: volvió a Por hacer.');
   };
   M.acts.cobradoOk = b => {
     const t = turno(b.id); if (!t || t.estado === 'realizado') return M.cerrar();
