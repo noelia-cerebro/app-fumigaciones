@@ -233,7 +233,9 @@
     if (!f.fsel || !f.hsel) return err('Elegí fecha y hora del turno.');
     if (f.dur < 20 || f.dur > 30) return err('La duración debe estar entre 20 y 30 minutos.');
     const ini = C.aMin(f.hsel);
-    if (!M.ag.coords && (f.dir.calle || f.dir.zona || f.dir.barrio) && !(await M.confirmar('La dirección no está localizada. El turno se guarda, pero las recomendaciones geográficas serán aproximadas hasta que se ingrese una dirección precisa. ¿Guardar igual?', 'Guardar igual'))) return;
+    // Si todavía no se ubicó en el mapa, se intenta ahora mismo antes de avisar.
+    if (!M.ag.coords && f.dir.calle && f.dir.altura) { M.toast('Ubicando la dirección en el mapa…'); try { const loc = await M.localizar(f.dir); if (loc) M.ag.coords = { lat: loc.lat, lng: loc.lng, verif: loc.verif }; } catch (e) { } }
+    if (!M.ag.coords && (f.dir.calle || f.dir.zona || f.dir.barrio) && !(await M.confirmar('No pude ubicar esta dirección en el mapa' + (f.dir.calle ? ` (<b>${esc(M.dirBusqueda(f.dir))}</b>)` : '') + '. Puede ser que esté mal escrita (calle, altura o ciudad), que el servicio de mapas no responda ahora, o que falte la altura. El turno se guarda igual, pero sin ubicación: no cuenta el traslado y no aparece en el mapa. Podés corregir la dirección después en la ficha del cliente. ¿Guardar igual?', 'Guardar igual'))) return;
     let c = M.ag.clienteId ? M.cliente(M.ag.clienteId) : null;
     if (!c) { const ex = digits(f.tel).length >= 6 && M.db.clientes.find(x => digits(x.tel) === digits(f.tel)); if (ex) { if (!(await M.confirmar(`Ya existe un cliente con ese teléfono: <b>${esc(ex.nombre)}</b>. ¿Usar ese cliente?`, 'Usar ese cliente'))) return; c = ex; } }
     // conflictos
