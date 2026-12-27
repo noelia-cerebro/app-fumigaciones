@@ -66,7 +66,7 @@
   M.dirDe = t => { const c = M.cliente(t.clienteId); return c ? (c.dirs.find(d => d.id === t.dirId) || c.dirs[0]) : null; };
   M.tieneCoords = d => d && d.lat != null && d.lng != null;
   // El GPS recibe SIEMPRE el texto de la dirección agendada (calle altura, ciudad, provincia): es lo que ve el usuario. Solo se usan coordenadas si fueron cargadas a mano.
-  M.mapsUrl = d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(M.tieneCoords(d) && d.verif === 'manual' ? `${d.lat},${d.lng}` : M.dirBusqueda(d));
+  M.mapsUrl = d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(M.dirBusqueda(d));
   // Qué le falta a una dirección para poder navegar sin riesgo de ir a otro lado.
   M.dirGpsFalta = d => { const f = []; if (!d || !d.calle) f.push('la calle'); if (!d || !d.altura) f.push('la altura'); if (!d || !d.localidad) f.push('la ciudad'); return f; };
   M.turnosDe = f => M.db.turnos.filter(t => t.fecha === f).sort((a, b) => a.ini - b.ini);
@@ -99,7 +99,7 @@
     finally { clearTimeout(to); }
   }
   // Localiza una dirección. verif = 'verificada' solo si el proveedor encontró la altura exacta.
-  M.VERSION = 'v18-20261222';
+  M.VERSION = 'v19-20261222';
   M.CENTRO = { lat: -32.9468, lng: -60.6393 }; M.MAX_KM = 60; // las direcciones son del Gran Rosario: un resultado a más de 60 km se descarta
   const lejos = r => r && C.distKm(r, M.CENTRO) > M.MAX_KM;
   async function nominatim(calle, d) {

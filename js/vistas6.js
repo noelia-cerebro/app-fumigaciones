@@ -202,7 +202,7 @@
     const t = resto[0], c = M.cliente(t.clienteId) || {}, d = M.dirDe(t) || {}, primera = hechas === 0;
     const origen = primera && M.tieneInicio() ? M.db.config.inicio : null;
     const sig = resto[1], cd = sig && (M.cliente(sig.clienteId) || {});
-    const punto = x => { const dd = M.dirDe(x) || {}; return M.tieneCoords(dd) && dd.verif === 'manual' ? `${dd.lat},${dd.lng}` : M.dirBusqueda(dd); };
+    const punto = x => { const dd = M.dirDe(x) || {}; return M.dirBusqueda(dd); };
     const way = resto.slice(0, -1).slice(0, 9).map(punto).join('|');
     const todo = resto.length > 1 ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (origen ? `&origin=${origen.lat},${origen.lng}` : '') + '&destination=' + encodeURIComponent(punto(resto[resto.length - 1])) + (way ? '&waypoints=' + encodeURIComponent(way) : '') : '';
     return `<div class="recorrido"><div class="mut">Recorrido · parada ${hechas + 1} de ${hechas + resto.length}</div>
