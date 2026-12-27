@@ -11,6 +11,7 @@
   M.vistas.buscar = () => {
     const hoy = M.hoy(), n = M.db.turnos.filter(t => t.fecha === hoy && C.ocupa(t) && t.estado !== 'realizado').length;
     return `<div class="hoy"><div class="mut">Hoy</div><div class="fecha-grande">${M.fechaLarga(hoy)}</div><div class="mut">${n} servicio(s) por hacer · <a href="#agenda">Ver la agenda</a></div></div>
+      <a class="btn s" href="#agendar" style="margin:8px 0;display:inline-block">+ Agendar un turno a mano</a>
     <label class="ciudad">Ciudad<input id="b-loc" list="b-locs" value="${esc(M.bqLoc || M.db.config.localidades[0])}" autocomplete="off"></label><datalist id="b-locs">${ciudades().map(c => `<option>${esc(c)}</option>`).join('')}</datalist>
     <div class="lupa"><input id="b-txt" placeholder="Dirección o zona que dice el cliente" value="${esc(M.bq.texto)}" enterkeyhint="search" autocomplete="off"><button class="btn p" data-act="bBuscar" aria-label="Buscar">${LUPA}</button></div>
     <div class="tabs rango">${[[1, C.fechaInicial() === M.hoy() ? 'Hoy' : 'Mañana'], [7, 'Semana'], [14, '2 semanas'], [30, 'Mes']].map(r => `<button class="${M.bqRango === r[0] ? 'act' : ''}" data-act="bRango" data-n="${r[0]}">${r[1]}</button>`).join('')}</div>
