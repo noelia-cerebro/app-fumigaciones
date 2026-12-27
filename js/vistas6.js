@@ -202,14 +202,14 @@
     const t = resto[0], c = M.cliente(t.clienteId) || {}, d = M.dirDe(t) || {}, primera = hechas === 0;
     const origen = primera && M.tieneInicio() ? M.db.config.inicio : null;
     const sig = resto[1], cd = sig && (M.cliente(sig.clienteId) || {});
-    const punto = x => { const dd = M.dirDe(x) || {}; return M.tieneCoords(dd) && ['verificada', 'manual'].includes(dd.verif) ? `${dd.lat},${dd.lng}` : M.dirBusqueda(dd); };
+    const punto = x => { const dd = M.dirDe(x) || {}; return M.tieneCoords(dd) && dd.verif === 'manual' ? `${dd.lat},${dd.lng}` : M.dirBusqueda(dd); };
     const way = resto.slice(0, -1).slice(0, 9).map(punto).join('|');
     const todo = resto.length > 1 ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (origen ? `&origin=${origen.lat},${origen.lng}` : '') + '&destination=' + encodeURIComponent(punto(resto[resto.length - 1])) + (way ? '&waypoints=' + encodeURIComponent(way) : '') : '';
     return `<div class="recorrido"><div class="mut">Recorrido · parada ${hechas + 1} de ${hechas + resto.length}</div>
-      <div class="hora">${C.aHora(t.ini)} HS</div><div class="nom">${esc(c.nombre || '')}</div><div>${esc(M.dirTexto(d))}</div>
+      <div class="hora">${C.aHora(t.ini)} HS</div><div class="nom">${esc(c.nombre || '')}</div><div>${esc(M.dirTexto(d))}${d.localidad ? ', ' + esc(d.localidad) : ''}</div>
       ${t.obs || c.obs ? `<div class="nota">${esc([c.obs, t.obs].filter(Boolean).join(' · '))}</div>` : ''}
       <div class="mut" style="margin-top:6px">${origen ? 'Sale desde tu punto de partida.' : 'Sale desde donde estés ahora.'}</div>
-      <div class="acciones" style="margin-top:8px"><a class="btn p grande" target="_blank" rel="noopener" href="${esc(gmaps(d, origen))}">Ir con Google Maps</a></div>
+      <div class="acciones" style="margin-top:8px">${M.dirGpsFalta(d).length ? `<button class="btn r grande" data-act="gpsAviso" data-id="${t.id}">⚠ Dirección incompleta: ver aviso</button>` : `<a class="btn p grande" target="_blank" rel="noopener" href="${esc(gmaps(d, origen))}">Ir con Google Maps</a>`}</div>
       <div class="acciones"><button class="btn" data-act="recCobrar" data-id="${t.id}">Realizado y cobrado</button><button class="btn r" data-act="cancelar" data-id="${t.id}">Cancelar</button></div>
       ${sig ? `<div class="mut" style="margin-top:8px">Después: ${C.aHora(sig.ini)} ${esc(cd.nombre || '')} · ${esc(M.dirTexto(M.dirDe(sig) || {}))}</div>` : '<div class="mut" style="margin-top:8px">Es la última parada.</div>'}
       <div class="acciones" style="margin-top:6px">${todo ? `<a class="btn s" target="_blank" rel="noopener" href="${esc(todo)}">Ver todo lo que falta en un solo mapa</a>` : ''}<button class="btn s" data-act="recFin">Terminar recorrido</button></div></div>`;

@@ -35,22 +35,30 @@
     const c = M.cliente(t.clienteId) || { nombre: '(cliente borrado)', tel: '' }, d = M.dirDe(t) || {}, adm = M.esAdmin();
     const mensual = M.esMensual(t), hecho = t.estado === 'realizado', canc = t.estado === 'cancelado';
     const nota = [c.obs && 'Cliente: ' + c.obs, t.obs && 'Turno: ' + t.obs, t.notaServicio && 'Servicio realizado: ' + t.notaServicio].filter(Boolean).join(' · ');
-    const zona = [d.zona || d.barrio, d.localidad].filter(Boolean).join(' · ');
+    const zona = [d.zona || d.barrio].filter(Boolean).join(' · ');
     const det = [t.plaga, t.dur ? t.dur + ' min' : '', t.valor ? M.money(t.valor) : ''].filter(Boolean).join(' · ');
     return `<article class="turno t-${t.estado}${mensual ? ' mensual' : ''}">
       <div class="cabecera-dia"><span class="hora">${C.aHora(t.ini)} HS</span>${t.horaSinDefinir ? '<span class="tag demo">hora a definir</span>' : ''}${mensual ? '<span class="tag mens">MENSUAL · usar tanque</span>' : ''}${M.badge(t.estado)}${t.demo ? ' <span class="tag demo">DEMO</span>' : ''}</div>
       <div class="nom">${esc(c.nombre)}</div>
-      <div>${esc(M.dirTexto(d)) || '<span class="mut">Sin dirección</span>'}</div>
+      <div>${esc(M.dirTexto(d)) ? esc(M.dirTexto(d)) + (d.localidad ? ', ' + esc(d.localidad) : '') : '<span class="mut">Sin dirección</span>'}</div>
       <div class="mut">${esc(zona)}${zona && det ? ' · ' : ''}${esc(det)}</div>
       ${nota ? `<div class="nota">${esc(nota)}</div>` : ''}
       <div class="acciones">
         ${!hecho && !canc ? `<button class="btn p" data-act="cobrado" data-id="${t.id}">Cobrado</button><button class="btn r" data-act="cancelar" data-id="${t.id}">Cancelar</button>` : ''}
         ${hecho ? `<span class="tag">Cobrado ${M.money(C.cobrado(t.id, M.db.cobros))}</span>` : ''}
         ${hecho && adm ? `<button class="btn s" data-act="deshacer" data-id="${t.id}">Deshacer</button>` : ''}
-        <a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d))}">Cómo llegar</a>
+        ${M.dirGpsFalta(d).length ? `<button class="btn s r" data-act="gpsAviso" data-id="${t.id}">⚠ Cómo llegar</button>` : `<a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d))}">Cómo llegar</a>`}
         ${c.tel ? `<a class="btn s" href="tel:${esc(c.tel)}">Llamar</a>` : ''}
         ${adm ? `<button class="btn s" data-act="masTurno" data-id="${t.id}">Más</button>` : ''}
       </div></article>`;
+  };
+  // Aviso cuando la dirección está incompleta: el GPS podría llevar a otro lugar.
+  M.acts.gpsAviso = b => {
+    const t = M.db.turnos.find(x => x.id === b.id), d = (t && M.dirDe(t)) || {}, f = M.dirGpsFalta(d);
+    M.abrir(`<h3>⚠ Dirección incompleta</h3><p>A esta dirección le falta <b>${f.join(', ')}</b>. Si abrís el GPS así, <b>puede llevarte a otro lugar</b>.</p>
+      <div class="aviso">Dirección cargada: <b>${esc(M.dirBusqueda(d) || '(vacía)')}</b></div>
+      <p class="mut">${M.esAdmin() ? 'Corregila en Más → Ver ficha → Editar y buscar dirección.' : 'Avisale al administrador para que la corrija.'}</p>
+      <div class="acciones"><a class="btn" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d))}">Abrir igual en Google Maps</a><button class="btn p" data-act="cerrar">Volver</button></div>`);
   };
   M.acts.masTurno = b => {
     const t = M.db.turnos.find(x => x.id === b.id), c = M.cliente(t.clienteId) || {};
