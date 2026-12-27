@@ -67,6 +67,13 @@
   M.tieneCoords = d => d && d.lat != null && d.lng != null;
   // El GPS recibe SIEMPRE el texto de la dirección agendada (calle altura, ciudad, provincia): es lo que ve el usuario. Solo se usan coordenadas si fueron cargadas a mano.
   M.mapsUrl = d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(M.dirBusqueda(d));
+  // App de navegación elegida en este celu: 'google' o 'waze'.
+  M.navApp = () => { try { return localStorage.getItem('mobal-nav') === 'waze' ? 'waze' : 'google'; } catch (e) { return 'google'; } };
+  M.navNombre = () => M.navApp() === 'waze' ? 'Waze' : 'Google Maps';
+  // Link para navegar a una dirección con la app elegida. Siempre con el texto de la dirección (nunca coordenadas).
+  M.navUrl = (d, origen) => M.navApp() === 'waze'
+    ? 'https://waze.com/ul?navigate=yes&q=' + encodeURIComponent(M.dirBusqueda(d))
+    : M.mapsUrl(d) + '&travelmode=driving' + (origen ? `&origin=${origen.lat},${origen.lng}` : '');
   // Qué le falta a una dirección para poder navegar sin riesgo de ir a otro lado.
   M.dirGpsFalta = d => { const f = []; if (!d || !d.calle) f.push('la calle'); if (!d || !d.altura) f.push('la altura'); if (!d || !d.localidad) f.push('la ciudad'); return f; };
   M.turnosDe = f => M.db.turnos.filter(t => t.fecha === f).sort((a, b) => a.ini - b.ini);
@@ -99,7 +106,7 @@
     finally { clearTimeout(to); }
   }
   // Localiza una dirección. verif = 'verificada' solo si el proveedor encontró la altura exacta.
-  M.VERSION = 'v23-20261222';
+  M.VERSION = 'v24-20261222';
   M.CENTRO = { lat: -32.9468, lng: -60.6393 }; M.MAX_KM = 60; // las direcciones son del Gran Rosario: un resultado a más de 60 km se descarta
   const lejos = r => r && C.distKm(r, M.CENTRO) > M.MAX_KM;
   async function nominatim(calle, d) {

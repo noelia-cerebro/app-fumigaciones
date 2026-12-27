@@ -26,7 +26,9 @@
     window.scrollTo(0, 0);
   };
   M.acts.mas = () => M.abrir(`<h3>Más opciones</h3><div class="acciones">${NAV.filter(n => M.acceso(n[0])).map(n => `<a class="btn" href="#${n[0]}" data-act="cerrar">${n[1]}</a>`).join('')}</div>
+    <div class="sec">App para llegar</div><div class="acciones"><button class="btn ${M.navApp() === 'google' ? 'p' : ''}" data-act="navElegir" data-v="google">Google Maps</button><button class="btn ${M.navApp() === 'waze' ? 'p' : ''}" data-act="navElegir" data-v="waze">Waze</button></div><div class="mut">Es la que se abre al tocar “Cómo llegar”. Se guarda en este celu.</div>
     <div class="sec">Copia de mis datos</div><div class="acciones"><button class="btn p" data-act="enviarCopia">Enviar copia por WhatsApp</button></div><div class="mut">Sirve para pasarle todo lo que cargaste a otra persona. Mandalo solo por un chat privado.</div>`);
+  M.acts.navElegir = b => { try { localStorage.setItem('mobal-nav', b.v); } catch (e) { } M.cerrar(); M.render(); M.toast('Listo: “Cómo llegar” abre ' + M.navNombre() + '.'); };
   M.acts.cerrar = () => M.cerrar();
 
   // ---------- tarjeta de turno ----------
@@ -47,7 +49,7 @@
         ${!hecho && !canc ? `<button class="btn p" data-act="cobrado" data-id="${t.id}">Cobrado</button><button class="btn r" data-act="cancelar" data-id="${t.id}">Cancelar</button>` : ''}
         ${hecho ? `<span class="tag">Cobrado ${M.money(C.cobrado(t.id, M.db.cobros))}</span>` : ''}
         ${hecho && adm ? `<button class="btn s" data-act="deshacer" data-id="${t.id}">Deshacer</button>` : ''}
-        ${M.dirGpsFalta(d).length ? `<button class="btn s r" data-act="gpsAviso" data-id="${t.id}">⚠ Cómo llegar</button>` : `<a class="btn s" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d))}">Cómo llegar</a>`}
+        ${M.dirGpsFalta(d).length ? `<button class="btn s r" data-act="gpsAviso" data-id="${t.id}">⚠ Cómo llegar</button>` : `<a class="btn s" target="_blank" rel="noopener" href="${esc(M.navUrl(d))}">Cómo llegar</a>`}
         ${c.tel ? `<a class="btn s" href="tel:${esc(c.tel)}">Llamar</a>` : ''}
         ${adm ? `<button class="btn s" data-act="masTurno" data-id="${t.id}">Más</button>` : ''}
       </div></article>`;
@@ -58,7 +60,7 @@
     M.abrir(`<h3>⚠ Dirección incompleta</h3><p>A esta dirección le falta <b>${f.join(', ')}</b>. Si abrís el GPS así, <b>puede llevarte a otro lugar</b>.</p>
       <div class="aviso">Dirección cargada: <b>${esc(M.dirBusqueda(d) || '(vacía)')}</b></div>
       <p class="mut">${M.esAdmin() ? 'Corregila en Más → Ver ficha → Editar y buscar dirección.' : 'Avisale al administrador para que la corrija.'}</p>
-      <div class="acciones"><a class="btn" target="_blank" rel="noopener" href="${esc(M.mapsUrl(d))}">Abrir igual en Google Maps</a><button class="btn p" data-act="cerrar">Volver</button></div>`);
+      <div class="acciones"><a class="btn" target="_blank" rel="noopener" href="${esc(M.navUrl(d))}">Abrir igual en ${M.navNombre()}</a><button class="btn p" data-act="cerrar">Volver</button></div>`);
   };
   M.acts.masTurno = b => {
     const t = M.db.turnos.find(x => x.id === b.id), c = M.cliente(t.clienteId) || {};

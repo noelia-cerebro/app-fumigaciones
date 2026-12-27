@@ -243,7 +243,7 @@
   const turnoPor = id => M.db.turnos.find(t => t.id === id);
   const activo = t => t && C.ocupa(t) && t.estado !== 'realizado';
   const delDia = f => M.filtrar(M.turnosDe(f), true).filter(activo).sort((a, b) => a.ini - b.ini);
-  const gmaps = (d, origen) => M.mapsUrl(d) + '&travelmode=driving' + (origen ? `&origin=${origen.lat},${origen.lng}` : '');
+  const gmaps = (d, origen) => M.navUrl(d, origen);
   // El recorrido se arma siempre con lo que hay en la agenda en este momento: si cancelás o movés un turno, cambia solo.
   M.panelRecorrido = f => {
     if (!M.rec || M.rec.fecha !== f) { const n = delDia(f).length; return n && M.est.lista === 'faltan' ? `<button class="btn p grande" data-act="recIniciar">Empezar recorrido (${n} parada${n > 1 ? 's' : ''})</button>` : ''; }
@@ -259,7 +259,7 @@
       <div class="hora">${C.aHora(t.ini)} HS</div><div class="nom">${esc(c.nombre || '')}</div><div>${esc(M.dirTexto(d))}${d.localidad ? ', ' + esc(d.localidad) : ''}</div>
       ${t.obs || c.obs ? `<div class="nota">${esc([c.obs, t.obs].filter(Boolean).join(' · '))}</div>` : ''}
       <div class="mut" style="margin-top:6px">${origen ? 'Sale desde tu punto de partida.' : 'Sale desde donde estés ahora.'}</div>
-      <div class="acciones" style="margin-top:8px">${M.dirGpsFalta(d).length ? `<button class="btn r grande" data-act="gpsAviso" data-id="${t.id}">⚠ Dirección incompleta: ver aviso</button>` : `<a class="btn p grande" target="_blank" rel="noopener" href="${esc(gmaps(d, origen))}">Ir con Google Maps</a>`}</div>
+      <div class="acciones" style="margin-top:8px">${M.dirGpsFalta(d).length ? `<button class="btn r grande" data-act="gpsAviso" data-id="${t.id}">⚠ Dirección incompleta: ver aviso</button>` : `<a class="btn p grande" target="_blank" rel="noopener" href="${esc(gmaps(d, origen))}">Ir con ${M.navNombre()}</a>`}</div>
       <div class="acciones"><button class="btn" data-act="recCobrar" data-id="${t.id}">Realizado y cobrado</button><button class="btn r" data-act="cancelar" data-id="${t.id}">Cancelar</button></div>
       ${sig ? `<div class="mut" style="margin-top:8px">Después: ${C.aHora(sig.ini)} ${esc(cd.nombre || '')} · ${esc(M.dirTexto(M.dirDe(sig) || {}))}</div>` : '<div class="mut" style="margin-top:8px">Es la última parada.</div>'}
       <div class="acciones" style="margin-top:6px">${todo ? `<a class="btn s" target="_blank" rel="noopener" href="${esc(todo)}">Ver todo lo que falta en un solo mapa</a>` : ''}<button class="btn s" data-act="recFin">Terminar recorrido</button></div></div>`;
