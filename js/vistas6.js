@@ -169,6 +169,34 @@
     M.abrir(`<h3>${M.fechaLarga(d.fecha)}</h3><div class="mut">Horarios con lugar, tocá uno para agendar.</div><div class="chips">${d.horarios.map(T => `<button class="chip" data-act="bReservar" data-f="${d.fecha}" data-t="${T}">${C.aHora(T)}</button>`).join('')}</div><div class="fila" style="margin-top:12px"><button class="btn fijo" data-act="cerrar">Cerrar</button></div>`);
   };
 
+
+  // ---- reprogramar: muestra los días cerca de la dirección del turno, igual que la búsqueda ----
+  M.acts.repro = async b => {
+    const t = M.db.turnos.find(x => x.id === b.id); if (!t) return;
+    const dd = M.dirDe(t) || {}, c = M.cliente(t.clienteId) || {};
+    M.abrir(`<h3>Reprogramar</h3><div class="mut"><b>${esc(c.nombre || '')}</b> · ${esc(M.dirTexto(dd))}${dd.localidad ? ', ' + esc(dd.localidad) : ''}</div>
+      <form data-form="repro"><input type="hidden" name="id" value="${t.id}">
+      <div class="fila"><label>Nueva fecha<input type="date" name="fecha" id="rp-f" min="${M.hoy()}" required></label><label>Nueva hora<input type="time" name="hora" id="rp-h" step="900" required></label></div>
+      <p class="mut">Tocá un horario de abajo para completarlo solo. El turno anterior queda en el historial.</p>
+      <div class="fila"><button type="button" class="btn fijo" data-act="cerrar">Volver</button><button class="btn p fijo">Reprogramar</button></div></form>
+      <div id="rp-res" class="mut" style="margin-top:12px">Buscando días con lugar cerca de esta dirección…</div>`);
+    M.excluirTurno = t.id;
+    try {
+      const coords = M.tieneCoords(dd) ? { lat: dd.lat, lng: dd.lng } : null, cfg = M.db.config;
+      M.bq = { texto: M.dirTexto(dd), dir: { calle: dd.calle || '', altura: dd.altura || '', torre: '', piso: '', depto: '', ref: '', barrio: '', zona: dd.zona || '', localidad: dd.localidad || cfg.localidades[0], provincia: dd.provincia || cfg.provincia }, coords, zona: dd.zona || (coords ? ((M.zonaProbable(coords) || {}).z || {}).zona || '' : ''), dias: null, estado: '', verif: '' };
+      const dias = await calcular(); M.bq.dias = dias;
+      const zona = dias.filter(d => d.cerca.length), otros = dias.filter(d => !zona.includes(d) && (d.horarios == null || d.horarios.length));
+      const arreglar = h => h.replace(/data-act="bReservar"/g, 'data-act="rpElegir"').replace(/<button class="chip mas"[^>]*>[^<]*<\/button>/g, '');
+      const box = M.$('#rp-res'); if (!box) return;
+      box.className = '';
+      box.innerHTML = (coords || M.bq.zona ? '' : '<div class="aviso">Esta dirección no está ubicada en el mapa: los huecos no cuentan el traslado.</div>')
+        + `<div class="sec">Días con servicios en la zona${M.bq.zona ? ' (' + esc(M.bq.zona) + ')' : ''}</div>` + (zona.length ? arreglar(zona.map(cardDia).join('')) : '<div class="aviso">Ningún día de las próximas semanas tiene servicios en esa zona.</div>')
+        + (otros.length ? `<details ${zona.length ? '' : 'open'}><summary class="sec">Otros días con lugar (${otros.length})</summary>${arreglar(otros.map(cardDia).join(''))}</details>` : '');
+    } catch (e) { const box = M.$('#rp-res'); if (box) box.textContent = 'No pude armar la lista de días. Igual podés elegir la fecha y la hora arriba.'; }
+    finally { M.excluirTurno = null; }
+  };
+  M.acts.rpElegir = b => { const f = M.$('#rp-f'), h = M.$('#rp-h'); if (!f || !h) return; f.value = b.f; h.value = C.aHora(+b.t); M.toast(`${M.fechaLarga(b.f)} · ${C.aHora(+b.t)} HS elegido. Tocá Reprogramar.`); f.scrollIntoView({ block: 'center' }); };
+
   // ---- agendar rápido ----
   M.acts.bReservar = b => {
     const d = M.bq.dir || {}, dir = d.calle ? `${d.calle} ${d.altura || ''}`.trim() : `Zona ${M.bq.zona}`;
