@@ -245,6 +245,7 @@
     M.abrir(`<h3>${M.fechaLarga(b.f)} · ${C.aHora(+b.t)} HS</h3><div class="mut">${esc(dir)}${M.bq.zona ? ' · Zona ' + esc(M.bq.zona) : ''}</div>
       <input type="hidden" id="r-f" value="${b.f}"><input type="hidden" id="r-t" value="${C.aHora(+b.t)}">
       <label style="margin-top:10px">Nombre y apellido<input id="r-nombre" autocomplete="off"></label>
+      <div class="fila"><label>Piso<input id="r-piso" value="${esc(d.piso || '')}"></label><label>Depto.<input id="r-depto" value="${esc(d.depto || '')}"></label><label>Torre<input id="r-torre" value="${esc(d.torre || '')}"></label></div>
       <div class="fila"><label>Teléfono<input id="r-tel" type="tel" inputmode="tel"></label><label>Plaga<input id="r-plaga" list="plagas2"></label><datalist id="plagas2"><option>Cucarachas<option>Roedores<option>Hormigas<option>Pulgas<option>Garrapatas<option>Mosquitos<option>Arañas</datalist></div>
       <div class="fila"><label>Valor ($)<input id="r-valor" type="number" min="0" inputmode="numeric"></label><label>Plan<select id="r-plan"><option>Servicio único</option><option>Mensual</option></select></label></div>
       <label>Notas<textarea id="r-obs" placeholder="Observaciones o aclaraciones de este turno" style="min-height:80px"></textarea></label>
@@ -254,7 +255,7 @@
     const g = id => (M.$('#' + id).value || '').trim(), cfg = M.db.config, d = M.bq.dir || {};
     if (!g('r-nombre')) return M.toast('Falta el nombre.', true);
     const f = { nombre: g('r-nombre'), tel: g('r-tel'), tipo: 'Particular', empresa: '', inmueble: '', plaga: g('r-plaga'), servicio: 'Fumigación', plan: g('r-plan') || 'Servicio único', dur: M.durDefault(), valor: +g('r-valor') || 0, pago: '', obs: g('r-obs'), empleadoId: '', fsel: g('r-f'), hsel: g('r-t'),
-      dir: { calle: d.calle || '', altura: d.altura || '', torre: d.torre || '', piso: d.piso || '', depto: d.depto || '', barrio: '', zona: M.bq.zona || '', localidad: d.localidad || cfg.localidades[0], provincia: d.provincia || cfg.provincia, ref: d.ref || '' } };
+      dir: { calle: d.calle || '', altura: d.altura || '', torre: g('r-torre'), piso: g('r-piso'), depto: g('r-depto'), barrio: '', zona: M.bq.zona || '', localidad: d.localidad || cfg.localidades[0], provincia: d.provincia || cfg.provincia, ref: d.ref || '' } };
     M.ag = { coords: M.bq.coords ? Object.assign({}, M.bq.coords, { verif: M.bq.verif || 'aproximada' }) : null, sel: null, clienteId: null, recs: null, pre: null };
     M.cerrar(); await M.guardarTurno(f, b.c === '1');
   };

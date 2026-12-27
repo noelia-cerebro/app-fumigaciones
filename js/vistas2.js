@@ -17,8 +17,8 @@
     <div class="fila"><label>Calle<input id="f-calle" value="${v(d.calle)}" data-chg="dirCambio" autocomplete="off"></label><label>Altura<input id="f-altura" inputmode="numeric" value="${v(d.altura)}" data-chg="dirCambio"></label></div>
     <div class="fila"><label>Localidad<input id="f-localidad" list="loc" value="${v(d.localidad, cfg.localidades[0])}" data-chg="dirCambio"></label><datalist id="loc">${cfg.localidades.map(l => `<option>${esc(l)}</option>`).join('')}</datalist>
     <label>Zona (si el cliente te la dice)<input id="f-zona" list="zonas" placeholder="Ej: Sur, Centro" value="${v(d.zona)}" data-chg="zonaDias"></label><datalist id="zonas">${M.zonasConocidas().map(z => `<option>${esc(z)}</option>`).join('')}</datalist></div>
-    <details><summary class="mut">Departamento, piso, barrio y referencias</summary>
-      <div class="fila"><label>Torre<input id="f-torre" value="${v(d.torre)}"></label><label>Piso<input id="f-piso" value="${v(d.piso)}"></label><label>Depto.<input id="f-depto" value="${v(d.depto)}"></label></div>
+    <div class="fila"><label>Torre<input id="f-torre" value="${v(d.torre)}"></label><label>Piso<input id="f-piso" value="${v(d.piso)}"></label><label>Depto.<input id="f-depto" value="${v(d.depto)}"></label></div>
+    <details><summary class="mut">Barrio, provincia y referencias</summary>
       <div class="fila"><label>Barrio<input id="f-barrio" value="${v(d.barrio)}"></label><label>Provincia<input id="f-provincia" value="${v(d.provincia, cfg.provincia)}"></label></div>
       <label>Referencias (portón, timbre, entre calles…)<input id="f-ref" value="${v(d.ref)}"></label>
       <div class="mut">El departamento y el piso no se usan para buscar en el mapa: solo la calle y la altura.</div></details>
