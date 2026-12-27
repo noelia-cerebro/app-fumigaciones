@@ -126,9 +126,12 @@ a.btn.p{color:#000}
 .turno .nom{font-family:var(--display);font-size:1.25rem;margin-top:6px}
 .turno .nota{margin-top:6px;padding:6px 8px;border-radius:8px;background:#0d0d0d;font-size:.88rem;color:#d6d6d6}
 .turno .acciones{margin-top:10px}
-.turno.mensual{border-left-color:#A06BFF;background:#1a1426}
-.tag.mens{background:#A06BFF;color:#fff;font-weight:700}
-.mini.mensual{background:#1a1426}
+.turno.mensual{border:2px solid #FFE066;border-left:8px solid #FFE066;background:#2e2a10}
+.tag.mens{background:#FFE066;color:#000;font-weight:700}
+.mini.mensual{background:#2e2a10;border:1px solid #FFE066}
+.planilla tr.mens td{background:#2e2a10}
+.planilla tr.mens td:first-child{box-shadow:inset 6px 0 0 #FFE066}
+.tag.mens-p{background:#FFE066;color:#000;font-weight:700;padding:1px 6px;border-radius:8px;font-size:.75rem;margin-left:4px}
 details{margin:8px 0}
 summary{cursor:pointer;padding:6px 0}
 
