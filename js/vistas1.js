@@ -27,6 +27,7 @@
   };
   M.acts.mas = () => M.abrir(`<h3>Más opciones</h3><div class="acciones">${NAV.filter(n => M.acceso(n[0])).map(n => `<a class="btn" href="#${n[0]}" data-act="cerrar">${n[1]}</a>`).join('')}</div>
     <div class="sec">App para llegar</div><div class="acciones"><button class="btn ${M.navApp() === 'google' ? 'p' : ''}" data-act="navElegir" data-v="google">Google Maps</button><button class="btn ${M.navApp() === 'waze' ? 'p' : ''}" data-act="navElegir" data-v="waze">Waze</button></div><div class="mut">Es la que se abre al tocar “Cómo llegar”. Se guarda en este celu.</div>
+    <div class="sec">Actualizar la app</div><div class="acciones"><button class="btn" data-act="actualizarApp">Buscar versión nueva</button></div><div class="mut">Versión de este celu: ${M.VERSION}. Los datos no se tocan.</div>
     <div class="sec">Copia de mis datos</div><div class="acciones"><button class="btn p" data-act="enviarCopia">Enviar copia por WhatsApp</button></div><div class="mut">Sirve para pasarle todo lo que cargaste a otra persona. Mandalo solo por un chat privado.</div>`);
   M.acts.navElegir = b => { try { localStorage.setItem('mobal-nav', b.v); } catch (e) { } M.cerrar(); M.render(); M.toast('Listo: “Cómo llegar” abre ' + M.navNombre() + '.'); };
   M.acts.cerrar = () => M.cerrar();

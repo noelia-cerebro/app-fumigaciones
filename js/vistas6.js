@@ -219,6 +219,26 @@
   M.acts.lmMes = b => { const n = +b.n; if (!n) M.est.mes = ''; else { const [a, m] = (M.est.mes || M.hoy().slice(0, 7)).split('-').map(Number), x = new Date(Date.UTC(a, m - 1 + n, 1)); M.est.mes = x.getUTCFullYear() + '-' + String(x.getUTCMonth() + 1).padStart(2, '0'); } M.render(); };
   M.chg.lmCanc = el => { M.est.lmCanc = el.checked; M.render(); };
 
+
+  // ================= ACTUALIZACIÓN AUTOMÁTICA =================
+  // Al abrir (y al volver a la app) se fija si hay una versión nueva en internet; si la hay, recarga sola. No toca los datos.
+  M.buscarActualizacion = async (manual) => {
+    try {
+      const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('x');
+      const m = (await r.text()).match(/css\/style\.css\?v=([\w-]+)/); const nueva = m && m[1];
+      if (nueva && nueva !== M.VERSION) {
+        if (sessionStorage.getItem('mobal-recargado') === nueva) { if (manual) M.toast('Hay versión ' + nueva + ' pero este celu sigue mostrando la vieja. Probá cerrar la app y abrirla de nuevo.', true); return; }
+        sessionStorage.setItem('mobal-recargado', nueva);
+        try { if (window.caches) (await caches.keys()).forEach(k => caches.delete(k)); } catch (e) { }
+        location.replace(location.pathname + '?actualizar=' + Date.now() + location.hash); return;
+      }
+      if (manual) M.toast('Ya tenés la última versión (' + M.VERSION + ').');
+    } catch (e) { if (manual) M.toast('No pude revisar: ¿hay internet?', true); }
+  };
+  M.acts.actualizarApp = () => M.buscarActualizacion(true);
+  setTimeout(() => M.buscarActualizacion(false), 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) M.buscarActualizacion(false); });
+
   // ---- agendar rápido ----
   M.acts.bReservar = b => {
     const d = M.bq.dir || {}, dir = d.calle ? `${d.calle} ${d.altura || ''}`.trim() : `Zona ${M.bq.zona}`;
