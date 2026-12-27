@@ -2,6 +2,7 @@
 (function () {
   const M = window.M, C = M.C, esc = M.esc, I = window.Imp;
   const nz = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  M.bqLoc = M.bqLoc || (function () { try { return localStorage.getItem('mobal-ciudad') || ''; } catch (e) { return ''; } })();
   M.bqRango = M.bqRango || 14; // días que mira la búsqueda
   M.bq = M.bq || { texto: '', dir: null, coords: null, zona: '', dias: null, estado: '', verif: '' };
 
@@ -10,9 +11,10 @@
   M.vistas.buscar = () => {
     const hoy = M.hoy(), n = M.db.turnos.filter(t => t.fecha === hoy && C.ocupa(t) && t.estado !== 'realizado').length;
     return `<div class="hoy"><div class="mut">Hoy</div><div class="fecha-grande">${M.fechaLarga(hoy)}</div><div class="mut">${n} servicio(s) por hacer · <a href="#agenda">Ver la agenda</a></div></div>
+    <label class="ciudad">Ciudad<input id="b-loc" list="b-locs" value="${esc(M.bqLoc || M.db.config.localidades[0])}" autocomplete="off"></label><datalist id="b-locs">${ciudades().map(c => `<option>${esc(c)}</option>`).join('')}</datalist>
     <div class="lupa"><input id="b-txt" placeholder="Dirección o zona que dice el cliente" value="${esc(M.bq.texto)}" enterkeyhint="search" autocomplete="off"><button class="btn p" data-act="bBuscar" aria-label="Buscar">${LUPA}</button></div>
     <div class="tabs rango">${[[1, C.fechaInicial() === M.hoy() ? 'Hoy' : 'Mañana'], [7, 'Semana'], [14, '2 semanas'], [30, 'Mes']].map(r => `<button class="${M.bqRango === r[0] ? 'act' : ''}" data-act="bRango" data-n="${r[0]}">${r[1]}</button>`).join('')}</div>
-    <div class="mut" style="margin-top:6px">Ej: <i>Alvear 1234</i> · <i>Córdoba 2500, Funes</i> · <i>zona sur</i> · <i>Alvear 1234, zona sur</i></div>
+    <div class="mut" style="margin-top:6px">Ej: <i>Alvear 1234</i> · <i>zona sur</i> · <i>Alvear 1234, zona sur</i>. La ciudad la elegís arriba.</div>
     <div id="b-res">${M.bq.dias ? pintar() : ''}</div><div class="mut" style="margin-top:24px;text-align:center">Versión ${M.VERSION}</div>`;
   };
   M.post.buscar = () => {
@@ -22,12 +24,25 @@
     if (M.bq.dias && M.bq.coords) mapa();
   };
 
+  // ---- ciudad: acepta apodos y escrituras sin tilde (galvez, vgg, perez…) ----
+  const CIUDADES = ['Rosario', 'Villa Gobernador Gálvez', 'Pérez', 'Funes', 'Roldán', 'Granadero Baigorria', 'Capitán Bermúdez', 'Fray Luis Beltrán', 'San Lorenzo', 'Alvear', 'Soldini', 'Zavalla', 'Ibarlucea', 'Piamonte'];
+  const ciudadOk = x => {
+    const n = nz(x); if (!n) return '';
+    if (/galvez|^vgg$|^v g g$/.test(n)) return 'Villa Gobernador Gálvez';
+    if (/perez/.test(n)) return 'Pérez'; if (/baigorria/.test(n)) return 'Granadero Baigorria'; if (/bermudez/.test(n)) return 'Capitán Bermúdez'; if (/roldan/.test(n)) return 'Roldán'; if (/beltran/.test(n)) return 'Fray Luis Beltrán';
+    return CIUDADES.find(c => nz(c) === n) || x.trim();
+  };
+  const ciudades = () => [...new Set([].concat(M.db.config.localidades, CIUDADES, M.db.clientes.flatMap(c => c.dirs.map(d => d.localidad))).filter(Boolean))];
   // ---- interpreta lo que escribió ----
   function interpretar(txt) {
     const cfg = M.db.config, partes = txt.split(','), P = I.parseDireccion(partes[0].trim());
-    let loc = (partes[1] || '').trim() || cfg.localidades[0], zonaHint = '';
-    const q2 = nz(loc.replace(/^zona\s+/i, '')), z2 = M.zonasConocidas().find(x => nz(x) === q2);
-    if (/^zona\s+/i.test(loc) || z2) { zonaHint = z2 || loc.replace(/^zona\s+/i, '').trim(); loc = cfg.localidades[0]; }
+    const raw = (partes[1] || '').trim(), c2 = ciudadOk(raw), esCiudad = !!raw && ciudades().some(c => nz(c) === nz(c2));
+    let loc = ciudadOk(M.bqLoc) || cfg.localidades[0], zonaHint = '';
+    const q2 = nz(raw.replace(/^zona\s+/i, '')), z2 = raw ? M.zonasConocidas().find(x => nz(x) === q2) : '';
+    if (/^zona\s+/i.test(raw)) zonaHint = z2 || raw.replace(/^zona\s+/i, '').trim();
+    else if (esCiudad) { loc = c2; zonaHint = z2 || ''; }   // "Pérez" o "Funes" es una ciudad (y, si existe una zona con ese nombre, también se usa)
+    else if (z2) zonaHint = z2;
+    else if (raw) loc = c2 || loc;
     if (P.altura) return { tipo: 'dir', zonaHint, dir: { calle: P.calle, altura: P.altura, torre: P.torre, piso: P.piso, depto: P.depto, ref: P.ref, barrio: '', zona: '', localidad: loc, provincia: cfg.provincia } };
     const q = nz(txt.replace(/^zona\s+/i, '')), z = M.zonasConocidas().find(x => nz(x) === q) || M.zonasConocidas().find(x => nz(x).includes(q) && q.length >= 3);
     if (z) return { tipo: 'zona', zona: z };
@@ -41,6 +56,7 @@
   }
   // ---- la búsqueda ----
   M.acts.bBuscar = async () => {
+    M.bqLoc = ciudadOk((M.$('#b-loc').value || '').trim()); if (M.$('#b-loc')) M.$('#b-loc').value = M.bqLoc; try { localStorage.setItem('mobal-ciudad', M.bqLoc); } catch (e) { }
     const txt = (M.$('#b-txt').value || '').trim(), box = M.$('#b-res');
     if (!txt) return M.toast('Escribí una dirección o una zona.', true);
     M.bq = { texto: txt, dir: null, coords: null, zona: '', dias: null, estado: '', verif: '' };
@@ -66,7 +82,7 @@
     const nuevo = M.bq.coords, zona = M.bq.zona, dur = M.durDefault(), usaInicio = M.tieneInicio();
     const un = async d => {
       const act = M.activosDe(d).sort((a, b) => a.ini - b.ini);
-      const cerca = act.filter(t => { const dd = M.dirDe(t); if (!dd) return false; const calle = nz((M.bq.dir || {}).calle); return (zona && nz(dd.zona) === nz(zona)) || (calle && nz(dd.calle) === calle) || (nuevo && M.tieneCoords(dd) && C.distKm(nuevo, dd) <= 3); });
+      const cerca = act.filter(t => { const dd = M.dirDe(t); if (!dd) return false; const calle = nz((M.bq.dir || {}).calle); return (zona && nz(dd.zona) === nz(zona)) || (calle && nz(dd.calle) === calle && nz(dd.localidad) === nz((M.bq.dir || {}).localidad)) || (nuevo && M.tieneCoords(dd) && C.distKm(nuevo, dd) <= 3); });
       let horarios = null, sinCalc = false;
       if (nuevo) {
         const puntos = M.puntosDe(act, nuevo, usaInicio), mat = await M.matriz(puntos), trasl = M.armarTrasl(puntos, mat);
