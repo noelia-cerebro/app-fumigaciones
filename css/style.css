@@ -154,3 +154,13 @@ summary{cursor:pointer;padding:6px 0}
 .recorrido{background:#0d1f05;border:2px solid var(--verde);border-radius:14px;padding:14px;margin:12px 0}
 .recorrido .nom{font-family:var(--display);font-size:1.5rem}
 .ciudad{margin-bottom:6px}
+.tabla-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #2a2a2a;border-radius:10px}
+.planilla{border-collapse:collapse;width:100%;min-width:760px;font-size:.88rem}
+.planilla th{position:sticky;top:0;background:#1a1a1a;color:var(--verde);text-align:left;padding:8px 10px;white-space:nowrap;border-bottom:2px solid var(--verde)}
+.planilla td{padding:7px 10px;border-bottom:1px solid #262626;vertical-align:top}
+.planilla tr.nd td{border-top:2px solid #3a3a3a}
+.planilla td.num{text-align:right;white-space:nowrap}
+.planilla tr.st-realizado td{color:#9be29b}
+.planilla tr.st-cancelado td{color:#777;text-decoration:line-through}
+#vista,main{min-width:0;max-width:100%}
+.tabla-scroll{max-width:calc(100vw - 28px)}

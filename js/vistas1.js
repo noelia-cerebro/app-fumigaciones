@@ -5,7 +5,7 @@
   M.est = { fecha: C.fechaInicial(), modo: 'dia', filtros: { zona: '', localidad: '', empleado: '', estado: '' }, busqCliente: '', mapaFecha: null };
   M.est.mapaFecha = M.est.fecha;
 
-  const NAV = [['buscar', 'Buscar turno'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['mapa', 'Mapa'], ['cancelados', 'Cancelados'], ['cobros', 'Cobros'], ['recurrentes', 'Servicios recurrentes'], ['empleados', 'Empleados'], ['agendar', 'Formulario completo'], ['configuracion', 'Configuración']];
+  const NAV = [['buscar', 'Buscar turno'], ['agenda', 'Agenda'], ['lista', 'Lista del mes'], ['clientes', 'Clientes'], ['mapa', 'Mapa'], ['cancelados', 'Cancelados'], ['cobros', 'Cobros'], ['recurrentes', 'Servicios recurrentes'], ['empleados', 'Empleados'], ['agendar', 'Formulario completo'], ['configuracion', 'Configuración']];
   // El administrador puede todo. El empleado solo ve la agenda y el mapa.
   M.acceso = v => M.esAdmin() || ['agenda', 'mapa'].includes(v);
   M.vista = () => { const v = location.hash.slice(1); return NAV.some(n => n[0] === v) && M.acceso(v) ? v : (M.esAdmin() ? 'buscar' : 'agenda'); };

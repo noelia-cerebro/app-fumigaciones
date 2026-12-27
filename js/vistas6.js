@@ -197,6 +197,27 @@
   };
   M.acts.rpElegir = b => { const f = M.$('#rp-f'), h = M.$('#rp-h'); if (!f || !h) return; f.value = b.f; h.value = C.aHora(+b.t); M.toast(`${M.fechaLarga(b.f)} · ${C.aHora(+b.t)} HS elegido. Tocá Reprogramar.`); f.scrollIntoView({ block: 'center' }); };
 
+
+  // ================= LISTA DEL MES (tipo planilla, un turno por renglón) =================
+  M.est.mes = M.est.mes || ''; M.est.lmCanc = !!M.est.lmCanc;
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  M.vistas.lista = () => {
+    const mes = M.est.mes || M.hoy().slice(0, 7), [a, m] = mes.split('-').map(Number);
+    const ts = M.db.turnos.filter(t => t.fecha && t.fecha.slice(0, 7) === mes && (M.est.lmCanc || t.estado !== 'cancelado')).sort((x, y) => x.fecha.localeCompare(y.fecha) || x.ini - y.ini);
+    const valido = ts.filter(t => t.estado !== 'cancelado'), total = valido.reduce((s, t) => s + (t.valor || 0), 0);
+    const dia = f => new Date(f + 'T12:00:00Z').toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+    const filas = ts.map((t, i) => {
+      const c = M.cliente(t.clienteId) || {}, d = M.dirDe(t) || {}, prev = ts[i - 1], nuevoDia = !prev || prev.fecha !== t.fecha;
+      return `<tr class="${nuevoDia ? 'nd' : ''} st-${t.estado}"><td>${nuevoDia ? esc(dia(t.fecha)) : ''}</td><td>${t.ini != null ? C.aHora(t.ini) : ''}</td><td>${esc(c.nombre || '')}</td><td>${esc(M.dirTexto(d))}${d.localidad ? ', ' + esc(d.localidad) : ''}</td><td>${esc(d.zona || d.barrio || '')}</td><td>${esc(t.plaga || '')}</td><td>${esc(c.tel || '')}</td><td class="num">${t.valor ? M.money(t.valor) : ''}</td><td>${esc(M.ESTADOS[t.estado] || t.estado)}</td></tr>`;
+    }).join('');
+    return `<h2>Lista del mes</h2>
+      <div style="display:flex;gap:8px;align-items:center"><button class="btn s" data-act="lmMes" data-n="-1" style="width:auto">‹</button><b style="flex:1;text-align:center;text-transform:capitalize">${MESES[m - 1]} ${a}</b><button class="btn s" data-act="lmMes" data-n="1" style="width:auto">›</button><button class="btn s" data-act="lmMes" data-n="0" style="width:auto">Este mes</button></div>
+      <div class="mut" style="margin:8px 0">${valido.length} turno(s) · ${M.money(total)} en total <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" style="width:auto" data-chg="lmCanc" ${M.est.lmCanc ? 'checked' : ''}> ver cancelados</label></div>
+      ${ts.length ? `<div class="tabla-scroll"><table class="planilla"><thead><tr><th>Día</th><th>Hora</th><th>Cliente</th><th>Dirección</th><th>Zona</th><th>Plaga</th><th>Teléfono</th><th>Valor</th><th>Estado</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<div class="aviso">No hay turnos en este mes.</div>'}`;
+  };
+  M.acts.lmMes = b => { const n = +b.n; if (!n) M.est.mes = ''; else { const [a, m] = (M.est.mes || M.hoy().slice(0, 7)).split('-').map(Number), x = new Date(Date.UTC(a, m - 1 + n, 1)); M.est.mes = x.getUTCFullYear() + '-' + String(x.getUTCMonth() + 1).padStart(2, '0'); } M.render(); };
+  M.chg.lmCanc = el => { M.est.lmCanc = el.checked; M.render(); };
+
   // ---- agendar rápido ----
   M.acts.bReservar = b => {
     const d = M.bq.dir || {}, dir = d.calle ? `${d.calle} ${d.altura || ''}`.trim() : `Zona ${M.bq.zona}`;
