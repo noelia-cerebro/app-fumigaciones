@@ -49,8 +49,8 @@
       <label>Plan<select id="f-plan">${opt(['Servicio único', 'Semanal', 'Quincenal', 'Mensual', 'Personalizado'], p.plan)}</select></label></div>
       <div class="fila"><label>Duración (20 a 30 min)<input id="f-dur" type="number" min="20" max="30" step="5" value="${v(p.dur, cfg.dur)}"></label>
       <label>Empleado<select id="f-emp"><option value="">Sin asignar</option>${M.db.empleados.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select></label>
-      <label>Forma de pago prevista<select id="f-pago"><option value="">Sin definir</option>${opt(['Efectivo', 'Transferencia', 'Otro'], p.pago)}</select></label><button class="btn fijo" data-act="sugerirTarifa">Sugerir precio</button></div>
-      <label style="margin-top:8px">Observaciones de este turno<textarea id="f-obs">${v(p.obs)}</textarea></label></details>
+      <label>Forma de pago prevista<select id="f-pago"><option value="">Sin definir</option>${opt(['Efectivo', 'Transferencia', 'Otro'], p.pago)}</select></label><button class="btn fijo" data-act="sugerirTarifa">Sugerir precio</button></div></details>
+    <label style="margin-top:8px">Notas<textarea id="f-obs" placeholder="Observaciones o aclaraciones de este turno">${v(p.obs)}</textarea></label>
     <div class="sec">4. Día y hora</div>
     <div class="tarjeta"><div class="fila"><label>Fecha<input id="f-fsel" type="date" value="${sel ? sel.fecha : ''}"></label><label>Hora de inicio<input id="f-hsel" type="time" step="900" value="${sel ? C.aHora(sel.ini) : ''}"></label></div>
     <div class="mut" id="sel-nota">${sel && sel.rec ? 'Horario recomendado elegido. Podés cambiarlo a mano; si choca con otro turno, te aviso.' : 'Elegí uno de los horarios de arriba o escribí el tuyo.'}</div>
