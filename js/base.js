@@ -24,12 +24,21 @@
 
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
-  M.db = db || vacio();
+  // Completa lo que le falte a una base vieja o a una copia de otro celu, para que nunca se rompa la pantalla.
+  const arreglar = d => {
+    const v = vacio(); d.config = Object.assign({}, v.config, d.config || {});
+    if (!Array.isArray(d.config.localidades) || !d.config.localidades.length) d.config.localidades = v.config.localidades;
+    if (!Array.isArray(d.config.bloqueos)) d.config.bloqueos = []; if (!Array.isArray(d.config.dias)) d.config.dias = v.config.dias;
+    ['clientes', 'turnos', 'cobros', 'empleados', 'planes', 'tarifas', 'actividad'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+    d.clientes.forEach(c => { if (!Array.isArray(c.dirs)) c.dirs = []; });
+    return d;
+  };
+  M.db = arreglar(db || vacio());
   M.db.config.plantillas = Object.assign({}, PLANTILLAS, M.db.config.plantillas || {});
   M.sesion = { verComo: null }; // id de empleado, o null = administrador
 
   M.guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(M.db)); return true; } catch (e) { M.toast('No se pudo guardar en este navegador.', true); return false; } };
-  M.reemplazarDb = d => { M.db = d; M.db.config.plantillas = Object.assign({}, PLANTILLAS, M.db.config.plantillas || {}); M.guardar(); };
+  M.reemplazarDb = d => { M.db = arreglar(d); M.db.config.plantillas = Object.assign({}, PLANTILLAS, M.db.config.plantillas || {}); M.guardar(); };
   M.vaciarDb = () => M.reemplazarDb(vacio());
 
   // ---------- utilidades ----------
@@ -87,7 +96,7 @@
     finally { clearTimeout(to); }
   }
   // Localiza una dirección. verif = 'verificada' solo si el proveedor encontró la altura exacta.
-  M.VERSION = 'v16-20261222';
+  M.VERSION = 'v17-20261222';
   M.CENTRO = { lat: -32.9468, lng: -60.6393 }; M.MAX_KM = 60; // las direcciones son del Gran Rosario: un resultado a más de 60 km se descarta
   const lejos = r => r && C.distKm(r, M.CENTRO) > M.MAX_KM;
   async function nominatim(calle, d) {
