@@ -41,12 +41,13 @@
     <div class="sec">3. Servicio</div>
     <div class="fila"><label>Plaga<input id="f-plaga" list="plagas" value="${v(p.plaga)}"></label><datalist id="plagas"><option>Cucarachas<option>Roedores<option>Hormigas<option>Pulgas<option>Garrapatas<option>Mosquitos<option>Arañas</datalist>
     <label>Valor ($)<input id="f-valor" type="number" min="0" value="${v(p.valor)}"></label></div>
+    <label style="margin-top:8px">Plan (si es mensual, elegí “Mensual”)<select id="f-plan">${opt(['Servicio único', 'Semanal', 'Quincenal', 'Mensual', 'Personalizado'], p.plan)}</select></label>
     <details><summary class="mut">Más datos del servicio</summary>
       <div class="fila"><label>Tipo de cliente<select id="f-tipo">${opt(['Particular', 'Empresa', 'Institución'], p.tipo)}</select></label>
       <label>Empresa o institución<input id="f-empresa" value="${v(p.empresa)}"></label></div>
       <div class="fila"><label>Tipo de inmueble<select id="f-inmueble">${opt(['Departamento', 'Casa', 'Local', 'Oficina', 'Otro'], p.inmueble)}</select></label>
       <label>Servicio solicitado<select id="f-servicio">${opt(['Fumigación', 'Desinfección', 'Desratización', 'Otro'], p.servicio)}</select></label>
-      <label>Plan<select id="f-plan">${opt(['Servicio único', 'Semanal', 'Quincenal', 'Mensual', 'Personalizado'], p.plan)}</select></label></div>
+</div>
       <div class="fila"><label>Duración (20 a 30 min)<input id="f-dur" type="number" min="20" max="30" step="5" value="${v(p.dur, cfg.dur)}"></label>
       <label>Empleado<select id="f-emp"><option value="">Sin asignar</option>${M.db.empleados.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select></label>
       <label>Forma de pago prevista<select id="f-pago"><option value="">Sin definir</option>${opt(['Efectivo', 'Transferencia', 'Otro'], p.pago)}</select></label><button class="btn fijo" data-act="sugerirTarifa">Sugerir precio</button></div></details>
@@ -322,7 +323,7 @@
     M.abrir(`<h3>Editar turno</h3><form data-form="editar"><input type="hidden" name="id" value="${t.id}">
       <div class="fila"><label>Fecha<input type="date" name="fecha" value="${t.fecha}" required></label><label>Hora<input type="time" step="900" name="hora" value="${C.aHora(t.ini)}" required></label><label>Duración (min)<input type="number" name="dur" min="20" max="30" value="${t.dur}"></label></div>
       <div class="fila"><label>Plaga<input name="plaga" value="${esc(t.plaga)}"></label><label>Servicio<select name="servicio">${o(['Fumigación', 'Desinfección', 'Desratización', 'Otro'], t.servicio)}</select></label></div>
-      ${M.puede('finanzas') ? `<label>Valor ($)<input type="number" name="valor" value="${t.valor || 0}"></label>` : ''}
+      <div class="fila"><label>Plan<select name="plan">${o(['Servicio único', 'Mensual', 'Semanal', 'Quincenal', 'Personalizado'], t.plan || 'Servicio único')}</select></label>${M.puede('finanzas') ? `<label>Valor ($)<input type="number" name="valor" value="${t.valor || 0}"></label>` : ''}</div>
       <label>Empleado<select name="emp"><option value="">Sin asignar</option>${M.db.empleados.map(e => `<option value="${e.id}" ${e.id === t.empleadoId ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>
       <label>Observaciones del turno<textarea name="obs">${esc(t.obs)}</textarea></label>
       <div class="fila"><button type="button" class="btn fijo" data-act="cerrar">Volver</button><button class="btn p fijo">Guardar cambios</button></div></form>`);
@@ -332,7 +333,7 @@
     if (dur < 20 || dur > 30) return M.toast('La duración debe estar entre 20 y 30 minutos.', true);
     if (C.ocupa(t) && C.conflictos({ activos: M.activosCore(fecha, t.id), ini, dur, trasl: () => null }).length && !(await M.confirmar('El horario se superpone con otro turno. ¿Guardar igual?', 'Guardar igual'))) return;
     const cambios = []; if (t.fecha !== fecha || t.ini !== ini) cambios.push(`horario ${t.fecha} ${C.aHora(t.ini)} → ${fecha} ${C.aHora(ini)}`);
-    Object.assign(t, { fecha, ini, dur, plaga: fd.get('plaga'), servicio: fd.get('servicio'), obs: fd.get('obs'), empleadoId: fd.get('emp') });
+    Object.assign(t, { fecha, ini, dur, plaga: fd.get('plaga'), servicio: fd.get('servicio'), obs: fd.get('obs'), plan: fd.get('plan') || t.plan, empleadoId: fd.get('emp') });
     if (fd.has('valor')) t.valor = +fd.get('valor') || 0;
     hist(t, 'Editado' + (cambios.length ? ': ' + cambios.join(', ') : '')); M.log('Turno editado', M.cliente(t.clienteId).nombre); M.guardar(); M.cerrar(); M.render(); M.toast('Cambios guardados.');
   };

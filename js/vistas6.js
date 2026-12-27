@@ -225,14 +225,14 @@
       <input type="hidden" id="r-f" value="${b.f}"><input type="hidden" id="r-t" value="${C.aHora(+b.t)}">
       <label style="margin-top:10px">Nombre y apellido<input id="r-nombre" autocomplete="off"></label>
       <div class="fila"><label>Teléfono<input id="r-tel" type="tel" inputmode="tel"></label><label>Plaga<input id="r-plaga" list="plagas2"></label><datalist id="plagas2"><option>Cucarachas<option>Roedores<option>Hormigas<option>Pulgas<option>Garrapatas<option>Mosquitos<option>Arañas</datalist></div>
-      <label>Valor ($)<input id="r-valor" type="number" min="0" inputmode="numeric"></label>
+      <div class="fila"><label>Valor ($)<input id="r-valor" type="number" min="0" inputmode="numeric"></label><label>Plan<select id="r-plan"><option>Servicio único</option><option>Mensual</option></select></label></div>
       <label>Notas<textarea id="r-obs" placeholder="Observaciones o aclaraciones de este turno" style="min-height:80px"></textarea></label>
       <div class="fila" style="margin-top:12px"><button class="btn fijo" data-act="cerrar">Volver</button><button class="btn fijo" data-act="bGuardar" data-c="0">Guardar pendiente</button><button class="btn p fijo" data-act="bGuardar" data-c="1">Guardar y confirmar</button></div>`);
   };
   M.acts.bGuardar = async b => {
     const g = id => (M.$('#' + id).value || '').trim(), cfg = M.db.config, d = M.bq.dir || {};
     if (!g('r-nombre')) return M.toast('Falta el nombre.', true);
-    const f = { nombre: g('r-nombre'), tel: g('r-tel'), tipo: 'Particular', empresa: '', inmueble: '', plaga: g('r-plaga'), servicio: 'Fumigación', plan: 'Servicio único', dur: M.durDefault(), valor: +g('r-valor') || 0, pago: '', obs: g('r-obs'), empleadoId: '', fsel: g('r-f'), hsel: g('r-t'),
+    const f = { nombre: g('r-nombre'), tel: g('r-tel'), tipo: 'Particular', empresa: '', inmueble: '', plaga: g('r-plaga'), servicio: 'Fumigación', plan: g('r-plan') || 'Servicio único', dur: M.durDefault(), valor: +g('r-valor') || 0, pago: '', obs: g('r-obs'), empleadoId: '', fsel: g('r-f'), hsel: g('r-t'),
       dir: { calle: d.calle || '', altura: d.altura || '', torre: d.torre || '', piso: d.piso || '', depto: d.depto || '', barrio: '', zona: M.bq.zona || '', localidad: d.localidad || cfg.localidades[0], provincia: d.provincia || cfg.provincia, ref: d.ref || '' } };
     M.ag = { coords: M.bq.coords ? Object.assign({}, M.bq.coords, { verif: M.bq.verif || 'aproximada' }) : null, sel: null, clienteId: null, recs: null, pre: null };
     M.cerrar(); await M.guardarTurno(f, b.c === '1');
